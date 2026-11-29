@@ -18,7 +18,7 @@ import (
 var payload embed.FS
 
 const (
-	appVer   = "6.9"
+	appVer   = "7.0"
 	rtVer    = "33.2.0"
 	rtURL    = "https://github.com/electron/electron/releases/download/v33.2.0/electron-v33.2.0-win32-x64.zip"
 	rtSHA256 = "9f2cb12d87761a5e0bbd69960507172223132cbbfc32737dc4ed9803ae971288"
