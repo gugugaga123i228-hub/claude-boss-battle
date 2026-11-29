@@ -6,8 +6,9 @@
 создаёт ярлыки и запускает игру в собственном окне. Повторный запуск только обновляет файлы игры.
 Сборка:
   cp ../../index.html payload/index.html; cp ../../icon-512.png payload/icon.png
-  поменять appVer в main.go и "version" в payload/package.json
-  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o ClaudeBossBattle-Setup.exe .
+  поменять appVer в install.go и "version" в payload/package.json
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w -H=windowsgui" -o ClaudeBossBattle-Setup.exe .
+  (ui_windows.go — нативное окно Win32 с прогресс-баром; ui_other.go — консоль для теста под Linux: go build && LOCALAPPDATA=/tmp/x APPDATA=/tmp/x ./cbbsetup)
 
 ## Android (build/android)
 WebView-обёртка без Gradle: aapt2 compile/link (-A assets с index.html, иконка icon-192.png -> res/mipmap-xxhdpi/ic_launcher.png),
