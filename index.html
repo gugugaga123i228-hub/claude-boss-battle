@@ -7143,11 +7143,13 @@ function craftName(r){if(r.n)return TN(r.n);if(r.w)return itemName({k:'w',wt:SAV
 function costText(c){return Object.keys(c).map(k=>c[k]+' '+TN(RESN[k])).join(', ')}
 function canPay(c){for(const k in c)if((SAVE.res[k]|0)<c[k])return false;return true}
 function pay(c){for(const k in c)SAVE.res[k]-=c[k]}
-const CLAIM_R=8,SPAWN_SAFE=7;
+const CLAIM_R=5,SPAWN_SAFE=7,MAX_FLAGS=3;
 let CLAIMS=new Map();             // id -> {x,y,r,o,on,tm}
 function myId(){try{return String(window.__uid||(SV.profile&&SV.profile.id)||'local').replace(/[.#$\[\]\/]/g,'_')}catch(e){return 'local'}}
 function myName(){try{return String((SV.profile&&SV.profile.name)||'Claude').slice(0,16)}catch(e){return 'Claude'}}
-function claimAt(x,y){for(const c of CLAIMS.values())if(Math.abs(x-c.x)<=c.r&&Math.abs(y-c.y)<=c.r)return c;return null}
+function claimAt(x,y){for(const c of CLAIMS.values()){const r=Math.min(c.r||CLAIM_R,CLAIM_R);if(Math.abs(x-c.x)<=r&&Math.abs(y-c.y)<=r)return c}return null}
+function myFlags(){if(!Array.isArray(SAVE.flags))SAVE.flags=SAVE.flag!=null?[SAVE.flag]:[];SAVE.flag=null;return SAVE.flags}
+function flagsTeam(tm){for(const f of myFlags()){const c=CLAIMS.get(String(f));if(c){c.tm=tm;netClaim(f,c)}}}
 function mine(c){return c.o===myId()||(SAVE.team&&c.tm===SAVE.team)}
 function canEdit(x,y){if(!M)return false;if(dist(x+.5,y+.5,M.spawn.x,M.spawn.y)<SPAWN_SAFE)return false;const c=claimAt(x,y);return !c||mine(c)}
 function canUse(x,y){const c=claimAt(x,y);return !c||mine(c)}
@@ -7284,7 +7286,8 @@ function moveEnt(o,dx,dy,r){
  const ny=o.y+dy;if(walkable(M,o.x,ny,r))o.y=ny;else if(o.dir!=null)o.dir+=Math.PI*(.5+R())}
 function enemyTick(e,dt){
  const d=e.d;e.t+=dt;if(e.hit>0)e.hit-=dt;
- const pd=dist(e.x,e.y,P.x,P.y);const aware=pd<11&&!P.dead&&!claimAt(P.x|0,P.y|0);
+ const pd=dist(e.x,e.y,P.x,P.y);e.losT=(e.losT||0)-dt;if(e.losT<=0){e.losT=.2+R()*.1;e.los=pd<11&&!wallBetween(e.x,e.y-.3,P.x,P.y-.35)}
+ const aware=pd<11&&!P.dead&&!claimAt(P.x|0,P.y|0)&&e.los;
  let sp=d.spd,vx=0,vy=0;
  if(e.hero&&e.hp<e.mhp*.5&&!e.ph){e.ph=1;e.d=Object.assign({},e.d,{p:HERO[e.hero.k].ph[1]||HERO[e.hero.k].ph[0]});e.cd=e.d.p.map(()=>0);burst(e.x,e.y,'#fff',30,6);say('⚠ '+e.n+T(' в ярости!',' лютує!',' is enraged!'))}
  if(aware&&d.ai!=='wander'){
@@ -7356,13 +7359,13 @@ function place(){
  else{if(M.deco[i]||M.bio[i]===0&&!M.fl[i])return;if(SOLID[b.d]&&dist(t.x+.5,t.y+.5,P.x,P.y)<.8)return;
   for(const o of others.values())if(dist(t.x+.5,t.y+.5,o.x,o.y)<.8)return}
  if(b.d==='flag'){
-  if(SAVE.flag){say(T('Флаг уже стоит — сломай старый, чтобы перенести','Прапор уже стоїть — зламай старий, щоб перенести','You already have a flag — break it to move it'));return}
-  for(const c of CLAIMS.values())if(Math.abs(c.x-t.x)<=c.r+CLAIM_R&&Math.abs(c.y-t.y)<=c.r+CLAIM_R&&!mine(c)){say(T('Слишком близко к чужому привату','Занадто близько до чужого привату','Too close to someone else’s claim'));return}}
+  if(myFlags().length>=MAX_FLAGS){say(T('Максимум 3 привата — сломай один из своих флагов','Максимум 3 привати — зламай один зі своїх прапорів','Up to 3 claims — break one of your flags'),3);return}
+  for(const c of CLAIMS.values())if(Math.abs(c.x-t.x)<=Math.min(c.r||CLAIM_R,CLAIM_R)+CLAIM_R&&Math.abs(c.y-t.y)<=Math.min(c.r||CLAIM_R,CLAIM_R)+CLAIM_R&&!mine(c)){say(T('Слишком близко к чужому привату','Занадто близько до чужого привату','Too close to someone else’s claim'));return}}
  pay(b.c);SAVE.built=SAVE.built||{};SAVE.built[b.d||('fl'+b.fl)]=1;
  if(b.fl)setTile(t.x,t.y,null,b.fl);else setTile(t.x,t.y,DI[b.d],null);
  if(b.d==='bed'){SAVE.bed={x:t.x,y:t.y};say('🛏 '+T('Точка возрождения сохранена','Точку відродження збережено','Respawn point set'))}
  if(b.d==='chest'){chests.set(i,[null,null,null,null,null,null,null,null]);netChest(i,chests.get(i))}
- if(b.d==='flag'){const c={x:t.x,y:t.y,r:CLAIM_R,o:myId(),on:myName(),tm:SAVE.team||''};CLAIMS.set(String(i),c);SAVE.flag=i;netClaim(i,c);say('🚩 '+T('Земля 17×17 теперь твоя (и твоей команды)','Земля 17×17 тепер твоя (і твоєї команди)','The 17×17 land is yours (and your team’s)'),3.5)}
+ if(b.d==='flag'){const c={x:t.x,y:t.y,r:CLAIM_R,o:myId(),on:myName(),tm:SAVE.team||''};CLAIMS.set(String(i),c);myFlags().push(i);netClaim(i,c);say('🚩 '+T('Земля 11×11 теперь твоя (и твоей команды)','Земля 11×11 тепер твоя (і твоєї команди)','The 11×11 land is yours (and your team’s)'),3.5)}
  burst(t.x+.5,t.y+.5,'#fff',6,2)}
 function craft(r){
  if(!nearBench()){say(T('Нужен верстак рядом','Потрібен верстак поруч','You need a workbench nearby'));return}
@@ -7409,13 +7412,16 @@ const QUESTS=[
  {id:'bench',n:1,v:()=>SAVE.built&&SAVE.built.bench?1:0,t:()=>isTouch?T('Поставь верстак: 🏗 → «Верстак», потом ＋ и тап по земле','Постав верстак: 🏗 → «Верстак», потім ＋ і тап по землі','Place a workbench: 🏗 → Workbench, then ＋ and tap the ground'):T('Поставь верстак: B → «Верстак», потом ПКМ по земле','Постав верстак: B → «Верстак», потім ПКМ по землі','Place a workbench: B → Workbench, then right-click the ground')},
  {id:'copper',n:8,v:()=>(SAVE.got&&SAVE.got.copper)|0,t:()=>T('Добудь 8 меди: камни с оранжевыми пятнами','Добудь 8 міді: камені з помаранчевими плямами','Gather 8 copper: rocks with orange spots')},
  {id:'pick',n:1,v:()=>SAVE.pick>=1?1:0,t:()=>T('Сделай медную кирку: встань у верстака → ','Зроби мідну кирку: стань біля верстака → ','Craft a copper pickaxe: stand at the workbench → ')+(isTouch?'🏗':'B')+T(' → «Медная кирка»',' → «Мідна кирка»',' → Copper Pickaxe')},
- {id:'flag',n:1,v:()=>SAVE.built&&SAVE.built.flag?1:0,t:()=>T('Поставь «Флаг привата» — земля 17×17 вокруг станет твоей','Постав «Прапор привату» — земля 17×17 навколо стане твоєю','Place a claim flag — the 17×17 land around it becomes yours')},
+ {id:'flag',n:1,v:()=>SAVE.built&&SAVE.built.flag?1:0,t:()=>T('Поставь «Флаг привата» — земля 11×11 вокруг станет твоей','Постав «Прапор привату» — земля 11×11 навколо стане твоєю','Place a claim flag — the 11×11 land around it becomes yours')},
  {id:'bed',n:1,v:()=>SAVE.built&&SAVE.built.bed?1:0,t:()=>T('Поставь кровать — здесь будешь возрождаться','Постав ліжко — тут відроджуватимешся','Place a bed — you will respawn there')},
  {id:'team',n:1,skip:1,v:()=>SAVE.team?1:0,t:()=>T('Позови друга: ','Поклич друга: ','Invite a friend: ')+(isTouch?'👥':'T')+T(' → «Пригласить» у его ника',' → «Запросити» біля його ніка',' → Invite next to their name')},
  {id:'iron',n:1,v:()=>SAVE.pick>=2?1:0,t:()=>T('Железо (камни с белыми пятнами) → железная кирка. Дальше — оружие и броня у верстака','Залізо (камені з білими плямами) → залізна кирка. Далі — зброя й броня біля верстака','Iron (white-spotted rocks) → iron pickaxe. Then weapons & armor at the workbench')}];
 function questNow(){SAVE.q=SAVE.q|0;while(SAVE.q<QUESTS.length&&QUESTS[SAVE.q].v()>=QUESTS[SAVE.q].n){questDone()}return SAVE.q<QUESTS.length?QUESTS[SAVE.q]:null}
 function questDone(){const i=SAVE.q|0;SAVE.q=i+1;if(SAVE.lv<20)gainXP(20+i*15);SAVE.hpP=(SAVE.hpP|0)+1;say('✅ '+T('Задание выполнено! +1 зелье','Завдання виконано! +1 зілля','Quest done! +1 potion'),2.5);saveNow()}
 function questSkip(){SAVE.q=(SAVE.q|0)+1;saveNow()}
+
+const WALLK=new Set(['wwall','swall','door']);
+function wallBetween(x0,y0,x1,y1){const n=Math.ceil(dist(x0,y0,x1,y1)*4);for(let i=1;i<n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(WALLK.has(DK[M.deco[(y|0)*MW+(x|0)]]))return true}return false}
 
 /* ================= online: shared world, claims, chests, teams, chat, pvp ================= */
 const ROOT='rooms/ow2/';
@@ -7433,7 +7439,7 @@ function netStart(){
   for(const k in v){if(k===NET.id)continue;const d=v[k];if(!d||now-(d.t||0)>20000)continue;seen.add(k);const o=others.get(k);if(o)o.d=d;else others.set(k,{d,x:d.x,y:d.y,walk:0,shT:0})}
   for(const k of [...others.keys()])if(!seen.has(k))others.delete(k)});
  nsub('cl',v=>{CLAIMS=new Map();v=v||{};for(const k in v){const c=v[k];if(c&&typeof c.x==='number')CLAIMS.set(k,c)}
-  if(SAVE.flag!=null&&!CLAIMS.has(String(SAVE.flag))&&DK[M.deco[SAVE.flag]]!=='flag')SAVE.flag=null});
+  SAVE.flags=myFlags().filter(f=>CLAIMS.has(String(f))||DK[M.deco[f]]==='flag')});
  nsub('hk',v=>{v=v||{};const now=Date.now();M.heroes.forEach((h,i)=>{const u=v[i];if(u&&u>now){const left=(u-now)/1000;if(h.dead<timeNow+left-1){h.dead=timeNow+left;enemies=enemies.filter(e=>e.hero!==h)}}})});
  nsub('h/'+id,v=>{v=v||{};for(const k in v){const h=v[k];nset('h/'+id+'/'+k,null);
   if(!h||Date.now()-(h.t||0)>6000)continue;if(pvp&&h.pv&&!inSafe(P.x,P.y)&&!(TEAM&&TEAM.m&&TEAM.m[h.from]))hurtPlayer(h.d|0,String(h.n||'?').slice(0,16))}});
@@ -7456,7 +7462,7 @@ function netSend(force){
  if(!force&&key===NET.last)return;NET.last=key;nset('p/'+NET.id,d)}
 function netShot(){NET.shotT=.25}
 function netEdit(i){if(!NET.r)return;const x=i%MW,y=(i/MW)|0;nset('e/'+((x/CH)|0)+'_'+((y/CH)|0)+'/'+i,M.deco[i]+','+M.fl[i])}
-function netClaim(i,c){if(c)CLAIMS.set(String(i),c);else{CLAIMS.delete(String(i));if(SAVE.flag===i)SAVE.flag=null}nset('cl/'+i,c)}
+function netClaim(i,c){if(c)CLAIMS.set(String(i),c);else{CLAIMS.delete(String(i));SAVE.flags=myFlags().filter(f=>f!==i)}nset('cl/'+i,c)}
 function netChest(i,st){nset('ch/'+i,st?JSON.stringify(st):null)}
 function netHero(h){const i=M.heroes.indexOf(h);if(i>=0)nset('hk/'+i,Date.now()+240000)}
 function subChunks(){
@@ -7482,18 +7488,18 @@ function pvpHit(id,o,dmg){if(!pvp||!o.d.pv||inSafe(o.x,o.y)||inSafe(P.x,P.y))ret
 function subTeam(){if(!NET.r||!SAVE.team)return;const k='team';if(NET.subs.has(k)){try{NET.subs.get(k)()}catch(e){}}
  NET.subs.set(k,nsub('t/'+SAVE.team,v=>{TEAM=v;if(!v||!v.m||!v.m[NET.id]){if(SAVE.team){SAVE.team=null;TEAM=null;say(T('Ты больше не в команде','Ти більше не в команді','You are no longer in a team'))}}}))}
 function teamCreate(){if(SAVE.team)return;const id='t'+Date.now().toString(36)+NET.id.slice(-4);SAVE.team=id;const m={};m[NET.id]=myName();TEAM={o:NET.id,n:myName(),m};nset('t/'+id,TEAM);subTeam();
- if(SAVE.flag!=null){const c=CLAIMS.get(String(SAVE.flag));if(c){c.tm=id;netClaim(SAVE.flag,c)}}}
+ flagsTeam(id)}
 function teamInvite(id,o){if(!NET.r)return;if(!SAVE.team)teamCreate();const n=TEAM&&TEAM.m?Object.keys(TEAM.m).length:1;
  if(n>=4){say(T('В команде уже 4 человека','У команді вже 4 людини','The team is full (4)'));return}
  nset('iv/'+id+'/'+NET.id,{n:myName(),tm:SAVE.team,t:Date.now()});say('✉ '+T('Приглашение отправлено: ','Запрошення надіслано: ','Invite sent: ')+String(o.d.n).slice(0,16))}
 function teamAccept(inv){nset('iv/'+NET.id+'/'+inv.from,null);INVITES=INVITES.filter(x=>x!==inv);
  if(SAVE.team)teamLeave();
  SAVE.team=inv.tm;nset('t/'+inv.tm+'/m/'+NET.id,myName());subTeam();
- if(SAVE.flag!=null){const c=CLAIMS.get(String(SAVE.flag));if(c){c.tm=inv.tm;netClaim(SAVE.flag,c)}}
+ flagsTeam(inv.tm);
  say('🤝 '+T('Ты в команде ','Ти в команді ','You joined ')+String(inv.n).slice(0,16))}
 function teamDecline(inv){nset('iv/'+NET.id+'/'+inv.from,null);INVITES=INVITES.filter(x=>x!==inv)}
 function teamLeave(){if(!SAVE.team)return;nset('t/'+SAVE.team+'/m/'+NET.id,null);
- if(SAVE.flag!=null){const c=CLAIMS.get(String(SAVE.flag));if(c){c.tm='';netClaim(SAVE.flag,c)}}
+ flagsTeam('');
  SAVE.team=null;TEAM=null;try{NET.subs.get('team')&&NET.subs.get('team')()}catch(e){}NET.subs.delete('team')}
 function teamKick(id){if(TEAM&&TEAM.o===NET.id&&id!==NET.id)nset('t/'+SAVE.team+'/m/'+id,null)}
 function teamMates(){return TEAM&&TEAM.m?Object.keys(TEAM.m).filter(k=>k!==NET.id):[]}
@@ -7524,7 +7530,7 @@ function itemIcon(it){
  return null}
 
 /* ================= canvas & layout ================= */
-let root=null,cv=null,cx=null,chatIn=null,DPR=1,VW=0,VH=0,PW=0,KP=3,AP=2,TSD=24,camX=0,camY=0,UIR=[],hover=null,isTouch=false;
+let root=null,cv=null,cx=null,chatIn=null,DPR=1,VW=0,VH=0,PW=0,KP=3,AP=2,PHONE=false,TSD=24,camX=0,camY=0,UIR=[],hover=null,isTouch=false;
 const mouse={x:0,y:0,l:false,r:false};const mouseW={x:0,y:0};const keys={};
 function build(){
  root=document.createElement('div');root.id='owroot';
@@ -7543,7 +7549,7 @@ function build(){
 function resize(){
  if(!cv)return;DPR=Math.min(window.devicePixelRatio||1,2);const w=innerWidth,h=innerHeight;
  cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
- isTouch=isTouch||matchMedia('(pointer:coarse)').matches;PW=(isTouch&&h<560)?0:Math.round(clamp(w*(h<520?.25:.22),h<520?170:220,300)*DPR);VW=cv.width-PW;VH=cv.height;
+ isTouch=isTouch||matchMedia('(pointer:coarse)').matches;PHONE=isTouch&&h<560;PW=PHONE?Math.round(clamp(w*.3,190,280)*DPR):Math.round(clamp(w*(h<520?.25:.22),h<520?170:220,300)*DPR);VW=cv.width-PW;VH=cv.height;
  AP=Math.max(1,Math.round(VH/(17*TP)*(window.__owZoom||1)));TSD=AP*TP;KP=TSD/8;cx.imageSmoothingEnabled=false}
 
 /* ================= world drawing ================= */
@@ -7580,9 +7586,14 @@ function drawWorld(){
  L.sort((a,b)=>a.y-b.y);
  for(const d of L){
   if(d.k===0){const s=DECO[d.d]();let sc=DS[d.d]||1;let yy=d.y;
-   if(d.d==='wwall'||d.d==='swall'||d.d==='door'){cx.drawImage(s,sx(d.x-.5),sy(d.y-1),TSD,TSD);
-    // a little top face so walls look raised
-    cx.fillStyle=d.d==='swall'?'#b5b5bf':d.d==='door'?'#7a4e26':'#c08850';cx.fillRect(sx(d.x-.5),sy(d.y-1)-AP*4,TSD,AP*4);cx.fillStyle='rgba(255,255,255,.18)';cx.fillRect(sx(d.x-.5),sy(d.y-1)-AP*4,TSD,AP);continue}
+   if(d.d==='wwall'||d.d==='swall'||d.d==='door'){const tx_=Math.floor(d.x),ty_=Math.round(d.y-1),X=sx(tx_),Y=sy(ty_);
+    const W_=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&WALLK.has(DK[M.deco[y*MW+x]]);const up=W_(tx_,ty_-1),dn=W_(tx_,ty_+1),lf=W_(tx_-1,ty_),rt=W_(tx_+1,ty_);
+    cx.drawImage(s,X,Y,TSD,TSD);
+    const lip=d.d==='swall'?'#c9c9d3':d.d==='door'?'#9a6a3a':'#d29a5e',dk='rgba(0,0,0,.38)';
+    if(!up){cx.fillStyle=lip;cx.fillRect(X,Y,TSD,AP*3);cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(X,Y,TSD,AP)}
+    if(!dn){cx.fillStyle=dk;cx.fillRect(X,Y+TSD-AP*3,TSD,AP*3)}
+    cx.fillStyle='rgba(0,0,0,.3)';if(!lf)cx.fillRect(X,Y,AP,TSD);if(!rt)cx.fillRect(X+TSD-AP,Y,AP,TSD);
+    continue}
    if(d.d==='torch'){const fl=.75+.25*Math.sin(timeNow*12+d.x);cx.fillStyle='rgba(255,170,60,'+(.18*fl)+')';cx.beginPath();cx.arc(sx(d.x),sy(d.y-.6),TSD*1.6,0,6.283);cx.fill()}
    if(d.d==='flag'){const w=Math.sin(timeNow*3+d.x)*KP;drawSpr(s,d.x+w/TSD*.3,yy,sc);continue}
    drawSpr(s,d.x,yy,sc)}
@@ -7727,7 +7738,7 @@ function secRes(x,y,w){const rw=w/3;RES.forEach((r,i)=>{const xx=x+(i%3)*rw,yy=y
  btn(x,y,w,16*U,null,TN(PICKN[SAVE.pick])+'\n'+(isTouch?T('Зажми ⛏ рядом с деревом, камнем или рудой','Затисни ⛏ біля дерева, каменю чи руди','Hold ⛏ next to a tree, rock or ore'):T('Зажми E рядом с деревом, камнем или рудой','Затисни E біля дерева, каменю чи руди','Hold E next to a tree, rock or ore'))+'\n'+T('Кирку лучше — на верстаке (🏗 → крафт)','Кращу кирку — на верстаку (🏗 → крафт)','Better pickaxes: workbench (🏗 → craft)'));
  return y+19*U}
 function drawPanel(){
- if(PW===0){drawPhoneHUD();return}
+ if(PHONE){drawPhonePanel();return}
  const X=VW,W=PW,H=VH;U=Math.min(W/240,H/800);const pad=8*U,x=X+pad,w=W-pad*2;
  rr(X,0,W,H,'#2b2b33');cx.fillStyle='#3a3a44';cx.fillRect(X,0,3*U,H);
  let y=pad;const mh=Math.min(Math.round(w*.72),150*U);drawMini(x,y,w,mh);y+=mh+6*U;
@@ -7740,13 +7751,26 @@ function drawPhoneHUD(){const D=DPR;U=D*.9;
  bar(x+6*D,y+20*D,cw-12*D,7*D,SAVE.lv>=20?1:SAVE.xp/xpNeed(SAVE.lv),'#8a4fd0');
  bar(x+6*D,y+30*D,cw-12*D,15*D,P.hp/stat('hp'),'#d93a3a',Math.max(0,Math.round(P.hp))+' / '+stat('hp'));
  bar(x+6*D,y+47*D,cw-12*D,12*D,P.mp/stat('mp'),'#3a6ad9',Math.round(P.mp)+' / '+stat('mp'));
- const mw=176*D,mh=92*D,mx=VW-mw-8*D,my=8*D;drawMini(mx,my,mw,mh);
+}
+function drawPhonePanel(){drawPhoneHUD();
+ const X=VW,W=PW,H=VH;U=Math.min(W/240,H/360);const pad=6*U,x=X+pad,w=W-pad*2;
+ rr(X,0,W,H,'#2b2b33');cx.fillStyle='#3a3a44';cx.fillRect(X,0,2*U,H);
+ let y=pad;const mh=Math.round(Math.min(w*.42,64*U));drawMini(x,y,w,mh);y+=mh+5*U;
  const near=!!(nearBag()||nearChest()||DROPS.size&&[...DROPS.values()].some(d=>dist(d.x,d.y,P.x,P.y)<3));
- const n=5,bs=32*D,gap=(mw-n*bs)/(n-1);
+ const n=5,bw=(w-(n-1)*4*U)/n,bh=24*U;
  const defs=[['🎒',()=>{menu=menu==='inv'?null:'inv';SEL=null},near||menu==='inv'],['🏗',()=>{menu=menu==='build'?null:'build'},menu==='build'],['👥',()=>{menu=menu==='team'?null:'team'},menu==='team'],['?',()=>{menu=menu==='help'?null:'help'},menu==='help'],['✕',()=>closeOW(),false]];
- defs.forEach((d,i)=>{const bx=mx+i*(bs+gap),by=my+mh+6*D;const glow=d[2]&&(i!==0||menu==='inv'||Math.sin(timeNow*6)>0);
-  rr(bx,by,bs,bs,glow?'#6a5020':'rgba(28,28,38,.88)',d[2]&&i===0?'#ffd257':'#000',2*D);tx(d[0],bx+bs/2,by+bs*.7,bs*.56,'#fff','center',false);btn(bx,by,bs,bs,d[1],'')});
- if(near&&menu!=='inv')tx(T('Рядом мешок → 🎒','Поруч мішок → 🎒','Loot nearby → 🎒'),mx+mw,my+mh+bs+22*D,11*D,'#ffd257','right')}
+ defs.forEach((d,i)=>{const bx=x+i*(bw+4*U);const glow=d[2]&&(i!==0||menu==='inv'||Math.sin(timeNow*6)>0);rr(bx,y,bw,bh,glow?'#6a5020':'#3d3d48',i===0&&near?'#ffd257':'#16161c',U);tx(d[0],bx+bw/2,y+bh*.74,bh*.6,'#fff','center',false);btn(bx,y,bw,bh,d[1],'')});
+ y+=bh+6*U;
+ y=secEquip(x,y,w);y=secInv(x,y,w);y=secPots(x,y,w);y=secRes(x,y,w);
+ if(near&&menu!=='inv'){tx(T('Рядом мешок → 🎒','Поруч мішок → 🎒','Loot nearby → 🎒'),x,y+10*U,11*U,'#ffd257')}
+ if(SEL&&menu!=='inv'){const bw2=Math.min(VW*.5,270*DPR),bh2=Math.min(VH*.5,170*DPR);drawSelBox(VW-bw2-8*DPR,VH-bh2-8*DPR,bw2,bh2,DPR)}}
+function drawSelBox(x2,y2,cw,rest,u){const Uo=U;U=u||U;rr(x2,y2,cw,rest,'rgba(28,26,36,.97)','#ffd257',2*U);btn(x2,y2,cw,rest,null,'');const lines=String(SEL.tip).split('\n');let yy=y2+16*U;
+ for(const l of lines){const q=/^§([^§]+)§(.*)$/.exec(l);const s=q?q[2]:l;for(const part of wrapTxt(s,cw-12*U,12*U)){if(yy>y2+rest-34*U)break;tx(part,x2+6*U,yy,12*U,q?q[1]:(yy===y2+16*U?'#fff':'#c8c8d8'));yy+=15*U}}
+ const bb=(cw-18*U)/2,by=y2+rest-28*U;
+ if(SEL.use){rr(x2+6*U,by,bb,22*U,'#2f6a3a','#000');tx(T('Использовать','Використати','Use'),x2+6*U+bb/2,by+15*U,12*U,'#fff','center');btn(x2+6*U,by,bb,22*U,()=>{const f=SEL.use;SEL=null;f&&f()})}
+ if(SEL.drop){rr(x2+12*U+bb,by,bb,22*U,'#6a2f2f','#000');tx(T('Выбросить','Викинути','Drop'),x2+12*U+bb*1.5,by+15*U,12*U,'#fff','center');btn(x2+12*U+bb,by,bb,22*U,()=>{const f=SEL.drop;SEL=null;f&&f()})}
+ else{rr(x2+12*U+bb,by,bb,22*U,'#3d3d48','#000');tx(T('Закрыть','Закрити','Close'),x2+12*U+bb*1.5,by+15*U,12*U,'#fff','center');btn(x2+12*U+bb,by,bb,22*U,()=>{SEL=null})}
+ U=Uo}
 function drawInvOverlay(){
  const U0=Math.min(DPR*1.05,(VH-16*DPR)/292,(VW-16*DPR)/505);U=U0;const pad=8*U,cw=240*U,bw=cw*2+pad*3,bh=Math.min(VH-8*DPR,292*U);
  const x=(VW-bw)/2,y=(VH-bh)/2;rr(x,y,bw,bh,'rgba(24,22,30,.97)','#f26b3a',3*DPR);btn(x,y,bw,bh,()=>{SEL=null},'');
@@ -7754,11 +7778,7 @@ function drawInvOverlay(){
  const x2=x+pad*2+cw;const cb=24*U;rr(x+bw-cb-pad,y+pad,cb,cb,'#3d3d48','#000');tx('✕',x+bw-pad-cb/2,y+pad+cb*.72,cb*.6,'#fff','center');btn(x+bw-cb-pad,y+pad,cb,cb,()=>{menu=null;SEL=null});
  tx(T('Инвентарь','Інвентар','Inventory'),x2,y+pad+16*U,14*U,'#ffd27a');
  let y2=secInv(x2,y+pad+cb+6*U,cw);const rest=y+bh-pad-y2;
- if(SEL&&SEL.tip){rr(x2,y2,cw,rest,'#1c1a24','#55556a');const lines=String(SEL.tip).split('\n');let yy=y2+16*U;
-  for(const l of lines){const q=/^§([^§]+)§(.*)$/.exec(l);const s=q?q[2]:l;for(const part of wrapTxt(s,cw-12*U,12*U)){if(yy>y2+rest-34*U)break;tx(part,x2+6*U,yy,12*U,q?q[1]:(yy===y2+16*U?'#fff':'#c8c8d8'));yy+=15*U}}
-  const bb=(cw-18*U)/2,by=y2+rest-28*U;
-  if(SEL.use){rr(x2+6*U,by,bb,22*U,'#2f6a3a','#000');tx(T('Использовать','Використати','Use'),x2+6*U+bb/2,by+15*U,12*U,'#fff','center');btn(x2+6*U,by,bb,22*U,()=>{const f=SEL.use;SEL=null;f&&f()})}
-  if(SEL.drop){rr(x2+12*U+bb,by,bb,22*U,'#6a2f2f','#000');tx(T('Выбросить','Викинути','Drop'),x2+12*U+bb*1.5,by+15*U,12*U,'#fff','center');btn(x2+12*U+bb,by,bb,22*U,()=>{const f=SEL.drop;SEL=null;f&&f()})}}
+ if(SEL&&SEL.tip)drawSelBox(x2,y2,cw,rest);
  else drawProximity(x2,y2,cw,rest)}
 function wrapTxt(s,w,size){cx.font='bold '+Math.round(size)+'px '+FONT;const out=[];let cur='';for(const word of String(s).split(' ')){const t=cur?cur+' '+word:word;if(cx.measureText(t).width>w&&cur){out.push(cur);cur=word}else cur=t}if(cur)out.push(cur);return out}
 function drawProximity(x,y,w,h){
@@ -7828,11 +7848,11 @@ function drawQuest(){
 
 /* ================= HUD, menus, touch controls ================= */
 function drawHUD(){
- const z=M.zone[(P.y|0)*MW+(P.x|0)];const HY=PW===0?74*DPR:0;
- tx((PW===0?'':T('Королевство Клода','Королівство Клода','Realm of Claude')+' · ')+TN((BIO[z]||BIO[1]).n),10*DPR,HY+22*DPR,14*DPR,'#ffd27a');
+ const z=M.zone[(P.y|0)*MW+(P.x|0)];const HY=PHONE?74*DPR:0;
+ tx((PHONE?'':T('Королевство Клода','Королівство Клода','Realm of Claude')+' · ')+TN((BIO[z]||BIO[1]).n),10*DPR,HY+22*DPR,14*DPR,'#ffd27a');
  tx((mode==='fight'?'⚔ '+T('Бой','Бій','Fight'):'⛏ '+T('Стройка','Будівництво','Build')+' · '+TN(BUILD[buildSel].n))+(pvp?'  · PvP':''),10*DPR,HY+40*DPR,12*DPR,mode==='fight'?'#ffb08a':'#9fe3ff');
  const c=claimAt(P.x|0,P.y|0);if(c)tx('🚩 '+(mine(c)?T('Твой приват','Твій приват','Your claim'):T('Приват: ','Приват: ','Claim: ')+String(c.on).slice(0,16)),10*DPR,HY+56*DPR,12*DPR,mine(c)?'#7dff9a':'#ff9a9a');
- {const q=questNow();if(q&&!menu){const w=Math.min(PW===0?VW*.36:VW*.3,330*DPR),qx=10*DPR,qy=HY+64*DPR;const lines=wrapTxt(q.t(),w-16*DPR,12*DPR);const hh=(30+lines.length*15+12)*DPR;
+ {const q=questNow();if(q&&!menu){const w=Math.min(PHONE?VW*.42:VW*.3,330*DPR),qx=10*DPR,qy=HY+64*DPR;const lines=wrapTxt(q.t(),w-16*DPR,12*DPR);const hh=(30+lines.length*15+12)*DPR;
   rr(qx,qy,w,hh,'rgba(20,16,30,.82)','#ffd257',2*DPR);tx('📜 '+T('Задание ','Завдання ','Quest ')+((SAVE.q|0)+1)+'/'+QUESTS.length,qx+8*DPR,qy+16*DPR,12*DPR,'#ffd257');
   lines.forEach((l,i)=>tx(l,qx+8*DPR,qy+(33+i*15)*DPR,12*DPR,'#fff'));
   if(q.n>1){const v=Math.min(q.n,q.v());cx.fillStyle='#000';cx.fillRect(qx+8*DPR,qy+hh-9*DPR,w-16*DPR,4*DPR);cx.fillStyle='#7dff9a';cx.fillRect(qx+8*DPR,qy+hh-9*DPR,(w-16*DPR)*v/q.n,4*DPR);tx(v+'/'+q.n,qx+w-8*DPR,qy+16*DPR,11*DPR,'#7dff9a','right')}
@@ -7841,9 +7861,9 @@ function drawHUD(){
  if(mode==='build'&&!menu){const s=isTouch?T('🧱 Стройка: тап — сломать · ＋ — ставить «','🧱 Будівництво: тап — зламати · ＋ — ставити «','🧱 Build: tap breaks · ＋ places “')+TN(BUILD[buildSel].n)+T('» · ⚔ — к бою','» · ⚔ — до бою','” · ⚔ back to fight'):T('🧱 РЕЖИМ СТРОЙКИ: ЛКМ — сломать · ПКМ — поставить «','🧱 РЕЖИМ БУДІВНИЦТВА: ЛКМ — зламати · ПКМ — поставити «','🧱 BUILD MODE: LMB breaks · RMB places “')+TN(BUILD[buildSel].n)+T('» · B — выбрать · Q — назад к бою','» · B — вибрати · Q — назад до бою','” · B pick · Q back to fight');
   cx.font='bold '+Math.round(13*DPR)+'px '+FONT;const w=cx.measureText(s).width+24*DPR,by=isTouch?VH*.2:VH-64*DPR;rr(VW/2-w/2,by,w,24*DPR,'rgba(20,40,60,.88)','#9fe3ff',2*DPR);tx(s,VW/2,by+16*DPR,13*DPR,'#fff','center')}
  // pvp toggle chip
- const bw=70*DPR,bh=22*DPR,bx=PW===0?VW-176*DPR-16*DPR-bw:VW-bw-10*DPR,by=10*DPR;rr(bx,by,bw,bh,pvp?'#6a2020':'#2a2a34','#000');tx('PvP '+(pvp?T('вкл','увімк','on'):T('выкл','вимк','off')),bx+bw/2,by+14*DPR,11*DPR,'#fff','center');
+ const bw=70*DPR,bh=22*DPR,bx=VW-bw-10*DPR,by=10*DPR;rr(bx,by,bw,bh,pvp?'#6a2020':'#2a2a34','#000');tx('PvP '+(pvp?T('вкл','увімк','on'):T('выкл','вимк','off')),bx+bw/2,by+14*DPR,11*DPR,'#fff','center');
  btn(bx,by,bw,bh,()=>{pvp=!pvp;netSend(true)},T('Бить других игроков вне приватов и спавна. Своих по команде — нельзя','Бити інших гравців поза приватами й спавном. Своїх по команді — не можна','Fight other players outside claims and spawn. Teammates are safe'));
- if(P.ctag>0&&!P.dead){const w=Math.min(VW*.62,440*DPR),bh2=24*DPR,x=VW/2-w/2,y=PW===0?VH*.12:56*DPR;rr(x,y,w,bh2,'rgba(110,16,16,.86)','#ff6a5a',2*DPR);cx.fillStyle='rgba(255,120,100,.5)';cx.fillRect(x+2*DPR,y+bh2-5*DPR,(w-4*DPR)*P.ctag/CTAG,3*DPR);
+ if(P.ctag>0&&!P.dead){const w=Math.min(VW*.62,440*DPR),bh2=24*DPR,x=VW/2-w/2,y=PHONE?VH*.12:56*DPR;rr(x,y,w,bh2,'rgba(110,16,16,.86)','#ff6a5a',2*DPR);cx.fillStyle='rgba(255,120,100,.5)';cx.fillRect(x+2*DPR,y+bh2-5*DPR,(w-4*DPR)*P.ctag/CTAG,3*DPR);
   tx('⚔ '+T('В бою','У бою','In combat')+' '+Math.ceil(P.ctag)+T('с — выход = смерть','с — вихід = смерть','s — leaving = death'),VW/2,y+16*DPR,12*DPR,'#fff','center')}
  if(toastT>0){cx.globalAlpha=Math.min(1,toastT*2);tx(toast,VW/2,VH*.2,17*DPR,'#fff','center');cx.globalAlpha=1}
  if(levelFx>0){cx.globalAlpha=Math.min(1,levelFx);tx('LEVEL UP!',VW/2,VH*.32,30*DPR,'#d6a8ff','center');cx.globalAlpha=1}
@@ -8038,7 +8058,7 @@ function drawTip(){
  let x=mouse.x*DPR+14*DPR,y=mouse.y*DPR+14*DPR;if(x+w>cv.width)x=mouse.x*DPR-w-8*DPR;if(y+h>cv.height)y=cv.height-h-4;
  rr(x,y,w,h,'rgba(16,14,22,.96)',bc,2*DPR);lines.forEach((l,i)=>tx(l.s,x+8*DPR,y+(i+1)*(f+4*DPR),f,l.c||(i?'#c8c8d8':'#fff')))}
 function drawDev(){
- if(OW_PUBLIC)return;const w=96*DPR,h=22*DPR,x=PW===0?VW-176*DPR-16*DPR-70*DPR-8*DPR-w:VW-w-90*DPR,y=10*DPR;rr(x,y,w,h,'#3a1a5a','#000');tx('▶ '+T('интро','інтро','intro'),x+w/2,y+14*DPR,11*DPR,'#e6ccff','center');
+ if(OW_PUBLIC)return;const w=96*DPR,h=22*DPR,x=VW-w-90*DPR,y=10*DPR;rr(x,y,w,h,'#3a1a5a','#000');tx('▶ '+T('интро','інтро','intro'),x+w/2,y+14*DPR,11*DPR,'#e6ccff','center');
  btn(x,y,w,h,()=>{closeOW();if(!open)setTimeout(()=>playIntro(()=>openOW(true)),200)},T('Посмотреть анимацию первого входа (видно только тебе)','Подивитися анімацію першого входу (бачиш лише ти)','Preview the first-entry animation (dev only)'))}
 
 /* ================= saving the world locally (offline, and as a cache) ================= */
@@ -8152,5 +8172,10 @@ window.__OWbtnLabel=()=>'🌍 '+T('Открытый мир (dev)','Відкри�
   const pots=document.getElementById('pots');if(pots){const narrow=innerWidth<900;pots.style.gap=narrow?'4px':'';pots.querySelectorAll('.rb').forEach(b=>{b.style.width=narrow?'36px':'';b.style.height=narrow?'36px':'';b.style.fontSize=narrow?'14px':''})}
  }catch(e){}}
  setInterval(lay,200);addEventListener('resize',lay);setTimeout(lay,500)})();
+</script>
+<script>/* test builds (APK/EXE handed out by hand): no update log, no Russian */
+(function(){if(!window.__CBB_TEST)return;try{const st=document.createElement('style');st.textContent='#upd{display:none!important}';document.head.appendChild(st)}catch(e){}
+ const fix=()=>{try{if(SV.settings.lang==='ru'){setLang('ua')}document.querySelectorAll('#setpan .chip').forEach(b=>{if(b.textContent.trim()==='Русский')b.style.display='none'})}catch(e){}};
+ fix();setInterval(fix,700)})();
 </script>
 </body></html>
