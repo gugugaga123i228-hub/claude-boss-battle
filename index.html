@@ -7057,11 +7057,13 @@ function physics(dt){
    else{if(P.vx>0)P.x=Math.floor((nx+P.w)/TS)*TS-P.w-.01;else if(P.vx<0)P.x=Math.floor(nx/TS)*TS+TS+.01;P.vx=0}}
   else P.x=nx;
   const ny=P.y+P.vy*sd;P.g=false;
-  if(hit(P.x,ny,P.w,P.h)){if(P.vy>0){P.y=Math.floor((ny+P.h)/TS)*TS-P.h-.01;P.g=true}else P.y=Math.floor(ny/TS)*TS+TS+.01;P.vy=0}
+  if(hit(P.x,ny,P.w,P.h)){if(P.vy>0){if(P.vy>380)dust(5);P.y=Math.floor((ny+P.h)/TS)*TS-P.h-.01;P.g=true}else P.y=Math.floor(ny/TS)*TS+TS+.01;P.vy=0}
   else P.y=ny}
  P.x=clamp(P.x,TS,(WW-1)*TS-P.w);
  if(P.y>WH*TS){spawn();P.vy=0}
- P.walk=P.g&&Math.abs(P.vx)>20?P.walk+dt*Math.abs(P.vx)/16:0}
+ P.walk=P.g&&Math.abs(P.vx)>20?P.walk+dt*Math.abs(P.vx)/16:0;
+ if(P.g&&Math.abs(P.vx)>140&&Math.random()<dt*9)dust(1)}
+function dust(n){const t=tget(Math.floor((P.x+P.w/2)/TS),Math.floor((P.y+P.h+2)/TS)),pal=(TL[t]&&(TL[t].top||TL[t].pal))||['#cccccc'];for(let k=0;k<n;k++)parts.push({x:P.x+P.w/2+(Math.random()-.5)*P.w,y:P.y+P.h-1,vx:(Math.random()-.5)*70-P.vx*.15,vy:-20-Math.random()*50,l:.35+Math.random()*.2,c:pal[k%pal.length],s:1+Math.random()*1.5})}
 
 /* ---------- light ---------- */
 let lcv=null,lcx=null,lim=null,LB=null;
@@ -7250,7 +7252,7 @@ function drawSky(c){
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 let slotRects=[];
 function drawHUD(c){
- const u=DPR*(touch?.92:1),ss=Math.round(44*u),gap=Math.round(4*u),x0=Math.round(12*u),y0=Math.round(12*u);
+ const u=DPR*(touch?.92:1),gap=Math.round(4*u),x0=Math.round(12*u),y0=Math.round(12*u),ss=Math.max(20,Math.min(Math.round(44*u),Math.floor((VW*(invOpen?.56:.7)-(touch?56*u:0)-x0)/10-gap)));
  slotRects=[];
  c.textBaseline='alphabetic';
  const rows=invOpen?4:1;
@@ -7269,7 +7271,7 @@ function drawHUD(c){
  if(cursorItem){itemIcon(c,cursorItem.id,mouse.x*DPR/DPR,mouse.y,ss*.8);if(cursorItem.n>1){c.font='700 '+Math.round(12*u)+'px system-ui';c.fillStyle='#fff';c.fillText(cursorItem.n,mouse.x+10*u,mouse.y+16*u)}}
  // biome banner
  if(bioT>0&&bioShow>=0){const a=clamp(bioT,0,1)*clamp((3-bioT)*2,0,1);c.globalAlpha=a;c.font='800 '+Math.round(30*u)+'px system-ui,sans-serif';c.textAlign='center';c.lineWidth=6*u;c.strokeStyle='rgba(0,0,0,.6)';const t=TN(BIO[bioShow].n);c.strokeText(t,VW/2,VH*.22);c.fillStyle=BIO[bioShow].c;c.fillText(t,VW/2,VH*.22);c.globalAlpha=1}
- drawLife(c,u);drawBossBar(c,u);if(!mapOpen)drawMinimap(c,u);else{drawBigMap(c,u);return}
+ drawLife(c,u);drawBossBar(c,u);if(mapOpen){drawBigMap(c,u);return}if(!invOpen)drawMinimap(c,u);else miniBox=null;
  // depth / position
  const ptx=Math.floor((P.x+P.w/2)/TS),pty=Math.floor((P.y+P.h)/TS),dep=pty-surf[clamp(ptx,0,WW-1)];
  c.font='600 '+Math.round(12*u)+'px system-ui';c.textAlign='right';c.fillStyle='rgba(255,255,255,.85)';c.lineWidth=3*u;c.strokeStyle='rgba(0,0,0,.6)';
@@ -7444,7 +7446,7 @@ function drawLife(c,u){
   c.restore()}
  c.font='700 '+Math.round(12*u)+'px system-ui';c.textAlign='left';c.lineWidth=3*u;c.strokeStyle='rgba(0,0,0,.7)';
  const tt=(isNight()?'🌙 '+T('Ночь','Ніч','Night'):'☀ '+T('День','День','Day'))+'  '+Math.ceil(Math.max(0,P.hp))+'/'+P.mhp+netLabel();
- c.textAlign='right';const tY=y0+hs+22*u;c.strokeText(tt,VW-12*u,tY);c.fillStyle=isNight()?'#bcd0ff':'#ffe9a8';c.fillText(tt,VW-12*u,tY);
+ c.textAlign='right';const tY=y0+hs+18*u,tX=x0+n*(hs+gap)-gap;c.strokeText(tt,tX,tY);c.fillStyle=isNight()?'#bcd0ff':'#ffe9a8';c.fillText(tt,tX,tY);
  if(P.dead>0){c.font='800 '+Math.round(26*u)+'px system-ui';c.textAlign='center';c.fillStyle='#ff8a8a';c.fillText(T('Возрождение через ','Відродження через ','Respawn in ')+Math.ceil(P.dead),VW/2,VH*.45)}}
 
 /* ---------- bosses ---------- */
@@ -7874,7 +7876,7 @@ function build(){
  document.body.appendChild(root);bindInput();
  addEventListener('resize',resize)}
 function resize(){if(!cv)return;DPR=Math.min(2,window.devicePixelRatio||1);VW=cv.width=Math.round(innerWidth*DPR);VH=cv.height=Math.round(innerHeight*DPR);
- S=Math.max(1,Math.round(VH/(30*TS)*2)/2);cx.imageSmoothingEnabled=false}
+ S=Math.max(1,Math.round(VH/((touch?21:30)*TS)*2)/2);cx.imageSmoothingEnabled=false}
 
 function openOW(){
  if(open)return;
@@ -7897,7 +7899,7 @@ window.__OW={open:openOW,close,isOpen:()=>open,stage:()=>window.__OWSTAGE.slice(
  // dev helpers used by the test run
  _give:(id,n)=>addItem(id,n),_craft:(o)=>{const r=RC.find(r=>r.o===o);return r?doCraft(r):false},_near:()=>craftList().map(r=>r.o),_place:(dx,dy,t)=>{const x=Math.floor((P.x+P.w/2)/TS)+dx,y=Math.floor((P.y+P.h-1)/TS)+dy;setT(x,y,t);return tget(x,y)},_tile:(dx,dy)=>{const x=Math.floor((P.x+P.w/2)/TS)+dx,y=Math.floor((P.y+P.h-1)/TS)+dy;return tget(x,y)},
  _day:t=>{dayT=t},_net:()=>({on:!!NET.r,id:NET.id,others:[...NET.others.values()].map(o=>o.d.n+':'+Math.round(o.x)+':'+(o.d.pv|0)),pvp:P.pvp,sub:[...NET.subs.keys()]}),_pvp:v=>{P.pvp=v},_tpx:(x,y)=>{P.x=x;P.y=y;P.vx=P.vy=0},_map:()=>({open:mapOpen,seen:seenCount(),pins:pins.length}),_reveal:()=>{for(let i=0;i<seen.length;i++)seen[i]=1;mapFull()},_boss:()=>boss&&{k:boss.k,hp:boss.hp,ph:boss.ph},_bossHp:v=>{if(boss)boss.hp=v},_kills:()=>Object.assign({mhp:P.mhp},bossKills),_tpb:b=>{const xs={0:Math.round(WW*.36),1:Math.round(WW*.58),2:Math.round(WW*.1),3:Math.round(WW*.78)};return xs[b]},_mob:(k,dx)=>{const m=MOB[k];mobs.push({k,m,x:P.x+dx,y:P.y+P.h-m.h-2,vx:0,vy:0,hp:m.hp,mhp:m.hp,f:-1,t:0,hit:0,g:false,jt:1,an:0})},_mobs:()=>mobs.map(o=>o.k+':'+o.hp),_hp:()=>P.hp,
- _dbg:()=>({P,bio:bio&&bio[Math.floor(P.x/TS)],inv,sel,cam:[camX,camY],S}),_tp:(x)=>{P.x=x*TS;P.y=0;P.vy=0;let y=0;while(y<WH-1&&!solid(x,y+1))y++;P.y=(y+1)*TS-P.h-1}};
+ _dbg:()=>({mouse,DPR,P,bio:bio&&bio[Math.floor(P.x/TS)],inv,sel,cam:[camX,camY],S}),_tp:(x)=>{P.x=x*TS;P.y=0;P.vy=0;let y=0;while(y<WH-1&&!solid(x,y+1))y++;P.y=(y+1)*TS-P.h-1}};
 // entry point inside the owner panel (label used by adminUI)
 window.__OWbtnLabel=()=>'🌍 '+T('Открытый мир (dev)','Відкритий світ (dev)','Open world (dev)');
 })();
