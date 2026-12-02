@@ -6685,7 +6685,7 @@ try{Object.assign(TEXTS.en,{"Версия 7.1: всё по-русски": "Versi
 // internal: world prototype (dev only, hidden behind the owner panel)
 (function(){
 'use strict';
-window.__OWSTAGE=['O1','O2'];
+window.__OWSTAGE=['O1','O2','O3'];
 const OW_PUBLIC=false;               // stays false until the world is finished
 const SKEY='cbb_ow1';
 const lang=()=>{try{return (SV.settings&&SV.settings.lang)||'en'}catch(e){return 'en'}};
@@ -6734,6 +6734,10 @@ tl(23,{h:1.6,d:'void',L:.35,r:2,pal:['#4a3a66','#5a4878','#3a2c52','#6a5a8c'],or
 tl(24,{s:0,h:.01,g:''});
 tl(25,{s:0,h:.01,g:''});
 tl(26,{s:0,h:.05,L:.45,pal:['#c58bff','#e0b8ff','#9a5ce8','#f3e2ff'],st:'leaf',g:'t'});
+// crafting stations (furniture: not solid, stand on the floor)
+tl(27,{s:0,h:.3,d:'bench',g:'',fur:1,pal:['#a8743f','#c79457']});
+tl(28,{s:0,h:.6,d:'furnace',L:.75,g:'',fur:1,pal:['#6f6f78','#ff9b2f']});
+tl(29,{s:0,h:.8,d:'anvil',g:'',fur:1,pal:['#5d6a7a','#9aa8ba']});
 // background walls: texture borrowed from a tile and darkened
 const WALLT=[0,1,3,5,7,15];
 
@@ -6757,7 +6761,19 @@ const IT={
  frost:{n:['Морозит','Морозит','Frostite'],k:'block',t:21},
  crystal:{n:['Кристалл','Кристал','Crystal'],k:'block',t:14},
  void:{n:['Пустотная руда','Руда порожнечі','Void Ore'],k:'block',t:23},
- cactus:{n:['Кактус','Кактус','Cactus'],k:'mat'}
+ cactus:{n:['Кактус','Кактус','Cactus'],k:'mat'},
+ bench:{n:['Верстак','Верстак','Workbench'],k:'block',t:27},
+ furnace:{n:['Печь','Піч','Furnace'],k:'block',t:28},
+ anvil:{n:['Наковальня','Ковадло','Anvil'],k:'block',t:29},
+ copperbar:{n:['Медный слиток','Мідний злиток','Copper Bar'],k:'mat',bar:['#f09a55','#d9773a','#a85524']},
+ ironbar:{n:['Железный слиток','Залізний злиток','Iron Bar'],k:'mat',bar:['#e6d6c8','#c9b3a3','#8a7062']},
+ goldbar:{n:['Золотой слиток','Золотий злиток','Gold Bar'],k:'mat',bar:['#fff08a','#ffd23f','#c48a0c']},
+ frostbar:{n:['Морозный слиток','Морозний злиток','Frost Bar'],k:'mat',bar:['#d8fbff','#5fdcff','#1b8fd1']},
+ voidbar:{n:['Пустотный слиток','Злиток порожнечі','Void Bar'],k:'mat',bar:['#c8fff3','#20e0c0','#0f8a77']},
+ ipick:{n:['Железная кирка','Залізна кирка','Iron Pickaxe'],k:'tool',pow:2,sp:1.6,ax:.8},
+ w_mc5:{n:['Медная булава','Мідна булава','Copper Mace'],k:'weapon',main:'mc5'},
+ w_ax5:{n:['Кристальный топор','Кристалічна сокира','Crystal Axe'],k:'weapon',main:'ax5'},
+ w_hm5:{n:['Морозный молот','Морозний молот','Frost Hammer'],k:'weapon',main:'hm5'}
 };
 const BIO=[
  {n:['Лес','Ліс','Forest'],c:'#7fe07a'},
@@ -6897,6 +6913,7 @@ function drawChunk(cx,cy){
    const px=tx*TS,py=ty*TS;
    if(w&&(!t||!TL[t].s||TL[t].st==='leaf'))x.drawImage(baseTex(WALLT[w],v,true),px,py);
    if(!t)continue;
+   if(TL[t].fur){drawFurn(x,px,py,t);continue}
    if(t===22){x.fillStyle='#6b4423';x.fillRect(px+7,py+6,2,10);x.fillStyle='#4a2e17';x.fillRect(px+7,py+6,1,10);continue}
    if(t===24||t===25){drawPlant(x,px,py,t,wx,wy);continue}
    const g=grp(t);let m=0;
@@ -6951,7 +6968,7 @@ const keys={},mouse={x:0,y:0,l:false,r:false,in:false};
 let inv=[],sel=0,cursorItem=null,invOpen=false,mine={x:-1,y:-1,p:0},placeCD=0,drops=[],parts=[],saveT=0,toast='',toastT=0,bioShow=-1,bioT=0,bioW=[0,0,0,0],helpT=0,touch=false,tbtn=null;
 const NSLOT=40;
 function blankInv(){inv=new Array(NSLOT).fill(null);inv[0]={id:'pick',n:1};inv[1]={id:'axe',n:1};inv[2]={id:'torch',n:25};inv[3]={id:'wood',n:20}}
-function addItem(id,n){const mx=IT[id].k==='tool'?1:999;
+function addItem(id,n){const mx=(IT[id].k==='tool'||IT[id].k==='weapon')?1:999;
  for(const s of inv)if(s&&s.id===id&&s.n<mx){const k=Math.min(n,mx-s.n);s.n+=k;n-=k;if(!n)return 0}
  for(let i=0;i<NSLOT&&n>0;i++)if(!inv[i]){const k=Math.min(n,mx);inv[i]={id,n:k};n-=k}
  return n}
@@ -6985,7 +7002,7 @@ function breakTile(x,y){
  if(t===26&&h2(x,y,seed+90)<.25)spawnDrop(x,y,'crystal',1);
  burst(x,y,t,10);sfx(t);
  // things that cannot float
- const up=tget(x,y-1);if(up===24||up===25||up===22||up===17)breakTile(x,y-1)}
+ const up=tget(x,y-1);if(up===24||up===25||up===22||up===17||(TL[up]&&TL[up].fur))breakTile(x,y-1)}
 function fell(x,y){
  // whole tree comes down: trunk above and the canopy connected to it
  const st=[[x,y]],seen=new Set(),out=[];
@@ -7003,6 +7020,7 @@ function canPlace(x,y,id){
  const tt=IT[id].t,td=TL[tt];
  if(td.s){const px0=Math.floor(P.x/TS),px1=Math.floor((P.x+P.w-1)/TS),py0=Math.floor(P.y/TS),py1=Math.floor((P.y+P.h-1)/TS);if(x>=px0&&x<=px1&&y>=py0&&y<=py1)return false}
  if(tt===22)return solid(x,y+1)||solid(x-1,y)||solid(x+1,y)||bg[ID(x,y)]>0;
+ if(td.fur)return solid(x,y+1);
  return solid(x+1,y)||solid(x-1,y)||solid(x,y+1)||solid(x,y-1)||bg[ID(x,y)]>0}
 
 /* ---------- physics ---------- */
@@ -7063,12 +7081,16 @@ function drawClaude(c,x,y,f,w){
 function itemIcon(c,id,x,y,s){
  const it=IT[id];if(!it)return;
  c.save();c.imageSmoothingEnabled=false;
+ if(it.bar){const u=s/16;c.translate(x-8*u,y-8*u);c.scale(u,u);const b=it.bar;c.fillStyle=b[2];c.fillRect(2,7,12,6);c.fillStyle=b[1];c.fillRect(3,5,11,6);c.fillStyle=b[0];c.fillRect(4,5,9,2);c.restore();return}
+ if(it.k==='weapon'){const im=wSprite(it.main),u=s/im.height*1.2;c.translate(x,y);c.rotate(.75);c.drawImage(im,-im.width*u/2,-im.height*u/2,im.width*u,im.height*u);c.restore();return}
+ if(it.k==='block'&&TL[it.t].fur){const u=s/16;c.translate(x-8*u,y-8*u);c.scale(u,u);drawFurn(c,0,0,it.t);c.restore();return}
  if(it.k==='block'&&it.t!==22){const sz=s*.62;c.drawImage(edgeTex(it.t,1,15),x-sz/2,y-sz/2,sz,sz)}
  else{const u=s/16;c.translate(x-8*u,y-8*u);c.scale(u,u);drawToolPix(c,id)}
  c.restore()}
 function drawToolPix(c,id){
  const r=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a,b,w,h)};
- if(id==='pick'){for(let i=0;i<9;i++)r(4+i,11-i,2,2,'#8b5e38');r(3,3,3,2,'#d9773a');r(5,2,4,2,'#f09a55');r(9,3,3,2,'#d9773a');r(11,5,2,3,'#a85524');r(2,5,2,3,'#a85524')}
+ if(id==='pick'||id==='ipick'){const hd=id==='pick'?['#d9773a','#f09a55','#a85524']:['#c9b3a3','#efe4da','#8a7062'];for(let i=0;i<9;i++)r(4+i,11-i,2,2,'#8b5e38');r(3,3,3,2,hd[0]);r(5,2,4,2,hd[1]);r(9,3,3,2,hd[0]);r(11,5,2,3,hd[2]);r(2,5,2,3,hd[2])}
+ else if(id==='__'){for(let i=0;i<9;i++)r(4+i,11-i,2,2,'#8b5e38');r(3,3,3,2,'#d9773a');r(5,2,4,2,'#f09a55');r(9,3,3,2,'#d9773a');r(11,5,2,3,'#a85524');r(2,5,2,3,'#a85524')}
  else if(id==='axe'){for(let i=0;i<10;i++)r(4+i,12-i,2,2,'#8b5e38');r(8,2,4,6,'#d9773a');r(7,3,2,4,'#f09a55');r(11,3,2,4,'#a85524')}
  else if(id==='torch'){r(7,6,2,9,'#6b4423');r(6,2,4,5,'#ffb43d');r(7,3,2,3,'#fff2a6')}
  else if(id==='cactus'){r(6,3,4,11,'#4fa84a');r(3,6,2,4,'#4fa84a');r(11,5,2,4,'#4fa84a');r(7,4,1,9,'#6cc35e')}}
@@ -7121,6 +7143,7 @@ function useItem(dt){
   mine.p+=dt*sp/Math.max(.01,td.h);
   if(Math.random()<dt*10)burst(tx,ty,t,1);
   if(mine.p>=1){breakTile(tx,ty);mine.p=0}}
+ else if(it.k==='weapon'){if(P.swing<=0)P.swing=.35}
  else if(it.k==='block'&&placeCD<=0){
   if(canPlace(tx,ty,s.id)){setT(tx,ty,it.t);s.n--;if(s.n<=0)inv[sel]=null;placeCD=.11;P.swing=.15;burst(tx,ty,it.t,4)}}}
 
@@ -7140,6 +7163,7 @@ function render(){
  const tm=performance.now()/1000;
  for(let y=Math.max(0,ty0);y<Math.min(WH,ty0+th);y++)for(let x=Math.max(0,tx0);x<Math.min(WW,tx0+tw);x++){const t=fg[ID(x,y)];
   if(t===22){const fl=Math.sin(tm*14+x*3)*1;c.fillStyle='#ff9b2f';c.fillRect(x*TS+6,y*TS+1+fl*.5,4,6);c.fillStyle='#fff3a0';c.fillRect(x*TS+7,y*TS+3+fl*.5,2,3)}
+  else if(t===28){const fl=Math.sin(tm*11+x)*.5+.5;c.fillStyle='rgba(255,'+(120+fl*80|0)+',40,.95)';c.fillRect(x*TS+5,y*TS+9,6,4);c.fillStyle='rgba(255,240,160,'+(.5+fl*.5)+')';c.fillRect(x*TS+6,y*TS+10,4,2)}
   else if(t===14&&((x*7+y*3+((tm*2)|0))%23===0)){c.fillStyle='rgba(255,240,255,.9)';c.fillRect(x*TS+4+(x%3)*3,y*TS+3+(y%4)*2,2,2)}}
  // drops
  for(const d of drops){const b=Math.sin(d.t*5)*1.5;itemIcon(c,d.id,d.x,d.y-4+b,12)}
@@ -7194,7 +7218,7 @@ function drawHUD(c){
  slotRects=[];
  c.textBaseline='alphabetic';
  const rows=invOpen?4:1;
- for(let r=0;r<rows;r++)for(let i=0;i<10;i++){const k=r*10+i,x=x0+i*(ss+gap)+(touch?Math.round(56*u):0),y=y0+r*(ss+gap)+(r>0?gap*2:0);slotRects.push([x,y,ss,ss,k]);
+ for(let r=0;r<rows;r++)for(let i=0;i<10;i++){const k=r*10+i,x=x0+i*(ss+gap)+(touch?Math.round(56*u):0),y=y0+r*(ss+gap)+(r>0?Math.round(18*u):0);slotRects.push([x,y,ss,ss,k]);
   const on=k===sel;
   c.fillStyle=on?'rgba(255,214,120,.92)':'rgba(30,24,56,.78)';rrect(c,x,y,ss,ss,8*u);c.fill();
   c.lineWidth=2*u;c.strokeStyle=on?'#fff0b0':'rgba(150,140,220,.8)';c.stroke();
@@ -7202,8 +7226,9 @@ function drawHUD(c){
    if(s.n>1){c.font='700 '+Math.round(12*u)+'px system-ui,sans-serif';c.textAlign='right';c.lineWidth=3*u;c.strokeStyle='#000';c.strokeText(s.n,x+ss-4*u,y+ss-5*u);c.fillStyle='#fff';c.fillText(s.n,x+ss-4*u,y+ss-5*u)}}
   if(r===0&&!touch){c.font='600 '+Math.round(10*u)+'px system-ui';c.textAlign='left';c.fillStyle='rgba(255,255,255,.7)';c.fillText((i+1)%10,x+4*u,y+12*u)}}
  // name of the selected item
- const s=inv[sel];if(s){c.font='700 '+Math.round(15*u)+'px system-ui,sans-serif';c.textAlign='left';c.lineWidth=4*u;c.strokeStyle='rgba(0,0,0,.8)';const tx=x0+(touch?Math.round(56*u):0),ty=y0+(rows*(ss+gap))+(invOpen?gap*2:0)+16*u;c.strokeText(TN(IT[s.id].n),tx,ty);c.fillStyle='#fff';c.fillText(TN(IT[s.id].n),tx,ty)}
- if(invOpen){c.font='800 '+Math.round(14*u)+'px system-ui';c.textAlign='left';c.fillStyle='#ffe9a8';c.fillText(T('Инвентарь','Інвентар','Inventory'),x0+(touch?Math.round(56*u):0),y0+ss+gap*2.4)}
+ const s=inv[sel];if(s){c.font='700 '+Math.round(15*u)+'px system-ui,sans-serif';c.textAlign='left';c.lineWidth=4*u;c.strokeStyle='rgba(0,0,0,.8)';const tx=x0+(touch?Math.round(56*u):0),ty=y0+(rows*(ss+gap))+(invOpen?Math.round(18*u):0)+16*u;c.strokeText(TN(IT[s.id].n),tx,ty);c.fillStyle='#fff';c.fillText(TN(IT[s.id].n),tx,ty)}
+ if(invOpen)drawCraft(c,u);
+ if(invOpen){c.font='800 '+Math.round(14*u)+'px system-ui';c.textAlign='left';c.fillStyle='#ffe9a8';c.fillText(T('Инвентарь','Інвентар','Inventory'),x0+(touch?Math.round(56*u):0),y0+ss+gap+Math.round(14*u))}
  // item held by the cursor
  if(cursorItem){itemIcon(c,cursorItem.id,mouse.x*DPR/DPR,mouse.y,ss*.8);if(cursorItem.n>1){c.font='700 '+Math.round(12*u)+'px system-ui';c.fillStyle='#fff';c.fillText(cursorItem.n,mouse.x+10*u,mouse.y+16*u)}}
  // biome banner
@@ -7214,7 +7239,7 @@ function drawHUD(c){
  const dt=dep>2?T('Глубина: ','Глибина: ','Depth: ')+dep:T('Поверхность','Поверхня','Surface');
  c.strokeText(dt+'  ·  x '+(ptx-Math.round(WW*.36)),VW-12*u,VH-12*u);c.fillText(dt+'  ·  x '+(ptx-Math.round(WW*.36)),VW-12*u,VH-12*u);
  if(toastT>0){c.globalAlpha=clamp(toastT*2,0,1);c.font='700 '+Math.round(16*u)+'px system-ui';c.textAlign='center';c.lineWidth=4*u;c.strokeStyle='#000';c.strokeText(toast,VW/2,VH*.75);c.fillStyle='#ffd27a';c.fillText(toast,VW/2,VH*.75);c.globalAlpha=1}
- if(helpT>0){c.globalAlpha=clamp(helpT,0,1);const lines=touch?[T('◀ ▶ — ходьба, ⤒ — прыжок','◀ ▶ — ходьба, ⤒ — стрибок','◀ ▶ — walk, ⤒ — jump'),T('Держи палец на блоке — копать или ставить','Тримай палець на блоці — копати або ставити','Hold on a block to dig or place'),T('🎒 — инвентарь','🎒 — інвентар','🎒 — inventory')]
+ if(helpT>0&&!invOpen){c.globalAlpha=clamp(helpT,0,1);const lines=touch?[T('◀ ▶ — ходьба, ⤒ — прыжок','◀ ▶ — ходьба, ⤒ — стрибок','◀ ▶ — walk, ⤒ — jump'),T('Держи палец на блоке — копать или ставить','Тримай палець на блоці — копати або ставити','Hold on a block to dig or place'),T('🎒 — инвентарь','🎒 — інвентар','🎒 — inventory')]
   :[T('A/D — ходьба, Пробел — прыжок','A/D — ходьба, Пробіл — стрибок','A/D — walk, Space — jump'),T('ЛКМ — копать / ставить блок','ЛКМ — копати / ставити блок','LMB — dig / place a block'),T('1–0 и колёсико — хотбар, E — инвентарь','1–0 і коліщатко — хотбар, E — інвентар','1–0 and wheel — hotbar, E — inventory'),T('Esc — выйти в лобби','Esc — вийти в лобі','Esc — back to lobby')];
   c.font='600 '+Math.round(14*u)+'px system-ui';c.textAlign='center';lines.forEach((l,i)=>{const y=VH*.32+i*20*u;c.lineWidth=4*u;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(l,VW/2,y);c.fillStyle='#fff';c.fillText(l,VW/2,y)});c.globalAlpha=1}}
 
@@ -7244,6 +7269,7 @@ function bindInput(){
  let aimId=null;
  cv.addEventListener('pointerdown',e=>{e.preventDefault();pt(e);if(e.pointerType==='touch')touch=true;
   const k=slotAt(mouse.x/DPR,mouse.y/DPR);if(k>=0){clickSlot(k,e.button===2);return}
+  if(invOpen&&craftClick())return;
   if(invOpen){if(touch)toggleInv();return}
   aimId=e.pointerId;mouse.in=true;if(e.button===0)mouse.l=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
  cv.addEventListener('pointermove',e=>{if(aimId!==null&&e.pointerId!==aimId)return;pt(e);if(e.pointerType!=='touch')mouse.in=true});
@@ -7251,7 +7277,106 @@ function bindInput(){
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&aimId===null)mouse.in=false});
  cv.addEventListener('contextmenu',e=>e.preventDefault());
- cv.addEventListener('wheel',e=>{e.preventDefault();sel=(sel+(e.deltaY>0?1:-1)+10)%10},{passive:false})}
+ cv.addEventListener('wheel',e=>{e.preventDefault();if(invOpen&&craftHover()){craftScroll=Math.max(0,craftScroll+(e.deltaY>0?1:-1));return}sel=(sel+(e.deltaY>0?1:-1)+10)%10},{passive:false})}
+
+/* ---------- crafting ---------- */
+// st: station tile needed (0 = by hand)
+const RC=[
+ {o:'bench',n:1,i:{wood:10},st:0},
+ {o:'torch',n:3,i:{wood:1},st:0},
+ {o:'furnace',n:1,i:{stone:20,wood:4,torch:3},st:27},
+ {o:'anvil',n:1,i:{ironbar:5},st:27},
+ {o:'copperbar',n:1,i:{copper:3},st:28},
+ {o:'ironbar',n:1,i:{iron:3},st:28},
+ {o:'goldbar',n:1,i:{gold:3},st:28},
+ {o:'frostbar',n:1,i:{frost:3,ice:1},st:28},
+ {o:'voidbar',n:1,i:{void:4,crystal:1},st:28},
+ {o:'ipick',n:1,i:{ironbar:10,wood:3},st:29},
+ {o:'w_mc5',n:1,i:{copperbar:8,wood:4},st:29},
+ {o:'w_ax5',n:1,i:{crystal:12,goldbar:6},st:29},
+ {o:'w_hm5',n:1,i:{frostbar:12,ironbar:6},st:29}];
+const STN={27:['Верстак','Верстак','Workbench'],28:['Печь','Піч','Furnace'],29:['Наковальня','Ковадло','Anvil']};
+let craftScroll=0,craftRects=[],craftBox=null;
+function nearStations(){const o={0:1},px=Math.floor((P.x+P.w/2)/TS),py=Math.floor((P.y+P.h/2)/TS);
+ for(let y=py-4;y<=py+4;y++)for(let x=px-5;x<=px+5;x++){const t=tget(x,y);if(t===27||t===28||t===29)o[t]=1}return o}
+function count(id){let n=0;for(const s of inv)if(s&&s.id===id)n+=s.n;return n}
+function take(id,n){for(let i=NSLOT-1;i>=0&&n>0;i--){const s=inv[i];if(s&&s.id===id){const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)inv[i]=null}}}
+function canCraft(r){for(const k in r.i)if(count(k)<r.i[k])return false;return true}
+function doCraft(r){
+ if(!canCraft(r))return false;
+ for(const k in r.i)take(k,r.i[k]);
+ const left=addItem(r.o,r.n);if(left)spawnDrop(Math.floor((P.x+P.w/2)/TS),Math.floor(P.y/TS),r.o,left);
+ const it=IT[r.o];
+ if(it.main)toMain(it.main);
+ else{toast='+'+r.n+' '+TN(it.n);toastT=1.4}
+ burstAt(P.x+P.w/2,P.y,['#fff3a0','#ffd23f','#ffffff']);
+ try{if(typeof window.sfx==='function')window.sfx('coin')}catch(e){}
+ saveWorld();return true}
+// a crafted weapon also lands in the main game's inventory
+function toMain(id){
+ try{if(SV.own.w.indexOf(id)<0){SV.own.w.push(id);if(typeof save==='function')save()}}catch(e){}
+ toast=T('⚔ Оружие добавлено в инвентарь основной игры','⚔ Зброю додано до інвентарю основної гри','⚔ Weapon added to your main-game inventory');toastT=3}
+function burstAt(x,y,cols){for(let k=0;k<18;k++)parts.push({x,y,vx:(Math.random()-.5)*220,vy:-Math.random()*220,l:.6+Math.random()*.4,c:cols[k%cols.length],s:2})}
+function craftList(){const st=nearStations();return RC.filter(r=>st[r.st])}
+function craftHover(){if(!craftBox)return false;const x=mouse.x,y=mouse.y;return x>=craftBox[0]&&y>=craftBox[1]&&x<craftBox[0]+craftBox[2]&&y<craftBox[1]+craftBox[3]}
+function craftClick(){if(!craftHover())return false;
+ for(const r of craftRects)if(mouse.x>=r[0]&&mouse.y>=r[1]&&mouse.x<r[0]+r[2]&&mouse.y<r[1]+r[3]){
+  if(r[4]==='up'){craftScroll=Math.max(0,craftScroll-1);return true}
+  if(r[4]==='dn'){craftScroll++;return true}
+  if(!doCraft(r[4])){toast=T('Не хватает ресурсов','Бракує ресурсів','Not enough materials');toastT=1.3}return true}
+ return true}
+function drawCraft(c,u){
+ const list=craftList(),rh=Math.round(46*u),pw=Math.round(Math.min(330*u,VW*.42)),vis=Math.max(2,Math.floor((VH-150*u)/rh));
+ craftScroll=Math.min(craftScroll,Math.max(0,list.length-vis));
+ const x0=VW-pw-Math.round(12*u),y0=Math.round(70*u),ph=Math.min(list.length,vis)*rh+Math.round(40*u);
+ craftBox=[x0,y0,pw,ph];craftRects=[];
+ c.fillStyle='rgba(22,16,44,.86)';rrect(c,x0,y0,pw,ph,10*u);c.fill();c.strokeStyle='rgba(170,150,255,.7)';c.lineWidth=2*u;c.stroke();
+ const st=nearStations(),sn=Object.keys(STN).filter(k=>st[k]).map(k=>TN(STN[k]));
+ c.font='800 '+Math.round(14*u)+'px system-ui';c.textAlign='left';c.fillStyle='#ffe9a8';
+ c.fillText('🔨 '+T('Крафт','Крафт','Crafting')+(sn.length?' · '+sn.join(', '):' · '+T('руками','руками','by hand')),x0+10*u,y0+24*u);
+ if(craftScroll>0){craftRects.push([x0+pw-60*u,y0+4*u,26*u,26*u,'up']);c.fillText('▲',x0+pw-54*u,y0+24*u)}
+ if(craftScroll+vis<list.length){craftRects.push([x0+pw-30*u,y0+4*u,26*u,26*u,'dn']);c.fillText('▼',x0+pw-26*u,y0+24*u)}
+ list.slice(craftScroll,craftScroll+vis).forEach((r,i)=>{
+  const ry=y0+Math.round(34*u)+i*rh,ok=canCraft(r),hov=mouse.x>=x0&&mouse.x<x0+pw&&mouse.y>=ry&&mouse.y<ry+rh;
+  craftRects.push([x0+4*u,ry,pw-8*u,rh-4*u,r]);
+  c.fillStyle=ok?(hov?'rgba(255,214,120,.35)':'rgba(255,214,120,.16)'):'rgba(255,255,255,.05)';rrect(c,x0+6*u,ry,pw-12*u,rh-4*u,8*u);c.fill();
+  c.globalAlpha=ok?1:.55;itemIcon(c,r.o,x0+28*u,ry+rh/2-2*u,32*u);
+  c.font='700 '+Math.round(13*u)+'px system-ui';c.fillStyle=ok?'#fff':'#cfc8e8';c.textAlign='left';
+  c.fillText(TN(IT[r.o].n)+(r.n>1?' ×'+r.n:''),x0+50*u,ry+17*u);
+  let ix=x0+50*u;c.font='600 '+Math.round(11*u)+'px system-ui';
+  for(const k in r.i){const have=count(k),need=r.i[k];itemIcon(c,k,ix+8*u,ry+31*u,18*u);c.fillStyle=have>=need?'#a8f0a0':'#ff9a9a';c.fillText(need,ix+18*u,ry+35*u);ix+=Math.round(44*u)}
+  c.globalAlpha=1});
+ if(!list.length){c.font='600 '+Math.round(12*u)+'px system-ui';c.fillStyle='#cfc8e8';c.fillText('—',x0+12*u,y0+52*u)}}
+function drawFurn(x,px,py,t){
+ const r=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(px+a,py+b,w,h)};
+ if(t===27){r(0,5,16,3,'#c79457');r(0,5,16,1,'#e0b070');r(1,8,2,8,'#8a5a2b');r(13,8,2,8,'#8a5a2b');r(3,10,10,2,'#93632f');r(2,2,4,3,'#7a7a84');r(10,3,3,2,'#c9a26b')}
+ else if(t===28){r(1,4,14,12,'#6f6f78');r(1,4,14,2,'#94949e');r(2,6,1,10,'#5d5d66');r(4,8,8,6,'#2a1a12');r(5,0,6,4,'#5d5d66');r(6,0,4,1,'#94949e')}
+ else if(t===29){r(1,6,14,4,'#7d8a9a');r(1,6,14,1,'#c3cfdc');r(0,6,3,2,'#9aa8ba');r(5,10,6,3,'#5d6a7a');r(3,13,10,3,'#4a5563')}}
+// main-game weapon sprites, drawn in code so nothing extra has to be downloaded
+const WSPR={};
+function wSprite(id){
+ if(WSPR[id])return WSPR[id];
+ const c=document.createElement('canvas');c.width=18;c.height=44;const x=c.getContext('2d');
+ const r=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ r(8,14,3,30,'#6b4423');r(8,14,1,30,'#8b5e38');r(7,40,5,4,'#4a2e17');
+ if(id==='mc5'){r(4,2,11,13,'#d9773a');r(5,3,8,4,'#f09a55');r(4,11,11,4,'#a85524');r(8,0,3,2,'#f09a55');r(2,7,2,3,'#f09a55');r(15,7,2,3,'#a85524');r(8,15,3,2,'#ffd23f')}
+ else if(id==='ax5'){r(9,3,2,12,'#6b4423');r(1,3,8,12,'#b56bff');r(1,3,8,3,'#f0d4ff');r(0,6,2,7,'#d49bff');r(2,12,6,3,'#8b3fe0');r(3,6,2,2,'#ffffff');r(11,5,4,6,'#8b3fe0')}
+ else if(id==='hm5'){r(0,2,18,11,'#5fdcff');r(0,2,18,3,'#d8fbff');r(0,10,18,3,'#1b8fd1');r(3,5,2,2,'#ffffff');r(13,6,2,2,'#ffffff');r(7,13,5,2,'#9aa8ba')}
+ WSPR[id]=c;return c}
+// register the crafted weapons in the main game (hidden from lists that walk over WN)
+function regMain(){
+ try{
+  const D={mc5:{wps:{cd:1/0.6,dmg:1.35,rng:1.15},grip:[.5,.82],d:['Медная булава из открытого мира. Урон растёт с высоты удара. ЛКМ — удар, E — Заряд ветра, R — Раскрутка булавы.','Мідна булава з відкритого світу. Шкода росте з висоти удару. ЛКМ — удар, E — Заряд вітру, R — Розкрутка булави.','A copper mace from the open world. Damage grows with fall height. LMB — strike, E — Wind Charge, R — Mace Spin.']},
+   ax5:{wps:{cd:1.35,dmg:1.15,rng:1.7,crit:.25,e:3.6,sp:3.3},grip:[.4,.64],d:['Кристальный топор. ЛКМ — удар (25% — тройной урон), E — бросок трёх топоров, R — рубящий вихрь.','Кристалічна сокира. ЛКМ — удар (25% — потрійна шкода), E — кидок трьох сокир, R — рубальний вихор.','Crystal Axe. LMB — strike (25% triple damage), E — throw three axes, R — chopping whirl.']},
+   hm5:{wps:{cd:1.9,dmg:2.45,rng:1.45,stun:.2,sd:2.5,e:6.2,eS:.6,r:7,rS:.5},grip:[.5,.82],d:['Морозный молот. ЛКМ — тяжёлый удар (20% оглушить на 2.5 с), E — сокрушение, R — бросок молота.','Морозний молот. ЛКМ — важкий удар (20% оглушити на 2.5 с), E — трощення, R — кидок молота.','Frost Hammer. LMB — heavy strike (20% stun for 2.5 s), E — crush, R — hammer throw.']}};
+  for(const id in D){const it=Object.values(IT).find(v=>v.main===id),d=D[id];
+   Object.defineProperty(WN,id,{enumerable:false,configurable:true,get:()=>TN(it.n)});
+   Object.defineProperty(WD,id,{enumerable:false,configurable:true,get:()=>TN(d.d)});
+   WPS[id]=d.wps;GRIP[id]=d.grip;
+   IM['wp_'+id]=wSprite(id)}}catch(e){}}
+// IM entries are images in the main game; a canvas has width/height but no naturalWidth
+function fixNat(){for(const id of ['mc5','ax5','hm5']){const c=WSPR[id];if(c&&c.naturalWidth===undefined){Object.defineProperty(c,'naturalWidth',{get:()=>c.width});Object.defineProperty(c,'naturalHeight',{get:()=>c.height})}}}
+regMain();fixNat();
 
 /* ---------- overlay ---------- */
 function mkBtn(txt,css,down,up){const b=document.createElement('button');b.textContent=txt;
@@ -7295,6 +7420,7 @@ function close(){
  try{for(const k in K)K[k]=false}catch(e){}}
 window.__OW={open:openOW,close,isOpen:()=>open,stage:()=>window.__OWSTAGE.slice(),
  // dev helpers used by the test run
+ _give:(id,n)=>addItem(id,n),_craft:(o)=>{const r=RC.find(r=>r.o===o);return r?doCraft(r):false},_near:()=>craftList().map(r=>r.o),_place:(dx,dy,t)=>{const x=Math.floor((P.x+P.w/2)/TS)+dx,y=Math.floor((P.y+P.h-1)/TS)+dy;setT(x,y,t);return tget(x,y)},
  _dbg:()=>({P,bio:bio&&bio[Math.floor(P.x/TS)],inv,sel,cam:[camX,camY],S}),_tp:(x)=>{P.x=x*TS;P.y=0;P.vy=0;let y=0;while(y<WH-1&&!solid(x,y+1))y++;P.y=(y+1)*TS-P.h-1}};
 // entry point inside the owner panel (label used by adminUI)
 window.__OWbtnLabel=()=>'🌍 '+T('Открытый мир (dev)','Відкритий світ (dev)','Open world (dev)');
