@@ -6988,7 +6988,7 @@ function addItem(id,n){const mx=(IT[id].k==='tool'||IT[id].k==='weapon')?1:999;
 /* ---------- save ---------- */
 function saveWorld(){
  try{const e=[];edits.forEach((v,k)=>e.push(k,v));const w=[];wallEdits.forEach((v,k)=>w.push(k,v));
-  localStorage.setItem(SKEY,JSON.stringify({v:2,seed,e,w,inv,sel,px:P.x,py:P.y,day:dayT,mhp:P.mhp,bk:bossKills}))}catch(err){}
+  localStorage.setItem(SKEY,JSON.stringify({v:2,seed,e,w,inv,sel,px:P.x,py:P.y,day:dayT,mhp:P.mhp,bk:bossKills,tu:tut}))}catch(err){}
  saveMap()}
 function loadWorld(){
  let d=null;try{d=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){}
@@ -6999,7 +6999,7 @@ function loadWorld(){
   for(let x=0;x<WW;x++)scanSky(x)}
  if(d&&Array.isArray(d.inv)&&d.inv.length===NSLOT){inv=d.inv.map(s=>s&&IT[s.id]?{id:s.id,n:s.n|0}:null);sel=d.sel|0}else blankInv();
  if(d&&typeof d.px==='number'&&d.px>0){P.x=d.px;P.y=d.py}else spawn();
- P.vx=P.vy=0;helpT=d?6:14;P.mhp=d&&d.mhp>=100?Math.min(200,d.mhp):100;bossKills=(d&&d.bk)||{};boss=null;bproj=[];P.hp=P.mhp;P.dead=0;P.inv=0;mobs=[];floats=[];dayT=d&&typeof d.day==='number'?d.day:.12;mapInit(sd)}
+ P.vx=P.vy=0;helpT=d?6:14;P.mhp=d&&d.mhp>=100?Math.min(200,d.mhp):100;bossKills=(d&&d.bk)||{};tut=d&&typeof d.tu==='number'?d.tu:0;boss=null;bproj=[];P.hp=P.mhp;P.dead=0;P.inv=0;mobs=[];floats=[];dayT=d&&typeof d.day==='number'?d.day:.12;mapInit(sd)}
 function spawn(){const x=Math.round(WW*.36);let y=0;while(y<WH-1&&!solid(x,y+1))y++;P.x=x*TS+TS/2-P.w/2;P.y=(y+1)*TS-P.h-1}
 
 /* ---------- editing ---------- */
@@ -7069,10 +7069,10 @@ function dust(n){const t=tget(Math.floor((P.x+P.w/2)/TS),Math.floor((P.y+P.h+2)/
 let lcv=null,lcx=null,lim=null,LB=null;
 function computeLight(x0,y0,w,h){
  const n=w*h;if(!LB||LB.length<n)LB=new Float32Array(n);const Lb=LB,sun=Math.max(.1,dayLight());
- const pcx=Math.floor((P.x+P.w/2)/TS),pcy=Math.floor((P.y+P.h/2)/TS);
+ const pcx=Math.floor((P.x+P.w/2)/TS),pcy=Math.floor((P.y+P.h/2)/TS),hT=inv[sel]&&inv[sel].id==='torch'&&P.dead<=0;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i,y=y0+j;let v=0;
   if(x>=0&&x<WW&&y>=0&&y<WH){const k=ID(x,y);if(y<skyTop[x])v=sun;const e=TL[fg[k]].L;if(e>v)v=e}else if(y<0)v=sun;
-  const dx=x-pcx,dy=y-pcy,pd=Math.sqrt(dx*dx+dy*dy);if(pd<5){const pv=.42-pd*.08;if(pv>v)v=pv}
+  const dx=x-pcx,dy=y-pcy,pd=Math.sqrt(dx*dx+dy*dy);if(pd<9){const pv=(hT?1.05-pd*.1:.42-pd*.08);if(pv>v)v=pv}
   Lb[j*w+i]=v}
  const dec=(x,y)=>(x<0||y<0||x>=WW||y>=WH)?.2:TL[fg[ID(x,y)]].s?.115:(bg[ID(x,y)]?.06:.035);
  for(let pass=0;pass<2;pass++){
@@ -7265,7 +7265,7 @@ function drawHUD(c){
   if(r===0&&!touch){c.font='600 '+Math.round(10*u)+'px system-ui';c.textAlign='left';c.fillStyle='rgba(255,255,255,.7)';c.fillText((i+1)%10,x+4*u,y+12*u)}}
  // name of the selected item
  const s=inv[sel];if(s){c.font='700 '+Math.round(15*u)+'px system-ui,sans-serif';c.textAlign='left';c.lineWidth=4*u;c.strokeStyle='rgba(0,0,0,.8)';const tx=x0+(touch?Math.round(56*u):0),ty=y0+(rows*(ss+gap))+(invOpen?Math.round(18*u):0)+16*u;c.strokeText(TN(IT[s.id].n),tx,ty);c.fillStyle='#fff';c.fillText(TN(IT[s.id].n),tx,ty)}
- if(invOpen)drawCraft(c,u);
+ if(invOpen)drawCraft(c,u);else drawTut(c,u,x0+(touch?Math.round(56*u):0),y0+ss+Math.round(44*u));
  if(invOpen){c.font='800 '+Math.round(14*u)+'px system-ui';c.textAlign='left';c.fillStyle='#ffe9a8';c.fillText(T('Инвентарь','Інвентар','Inventory'),x0+(touch?Math.round(56*u):0),y0+ss+gap+Math.round(14*u))}
  // item held by the cursor
  if(cursorItem){itemIcon(c,cursorItem.id,mouse.x*DPR/DPR,mouse.y,ss*.8);if(cursorItem.n>1){c.font='700 '+Math.round(12*u)+'px system-ui';c.fillStyle='#fff';c.fillText(cursorItem.n,mouse.x+10*u,mouse.y+16*u)}}
@@ -7748,6 +7748,29 @@ function drawOthers(c){
   c.fillStyle='rgba(10,8,20,.7)';c.fillRect(tx,ty,tw,11);if(fr){c.strokeStyle=fr[0];c.lineWidth=1;c.strokeRect(tx+.5,ty+.5,tw-1,10)}
   c.fillStyle=fr?fr[0]:'#ffffff';c.textAlign='center';c.fillText(name,o.x+P.w/2,ty+8.5);
   if(d.pv){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(o.x,o.y-5,P.w,3);c.fillStyle='#ff5a8a';c.fillRect(o.x,o.y-5,P.w*clamp((d.hp||0)/(d.m||100),0,1),3)}}}
+
+/* ---------- first steps guide ---------- */
+let tut=0,tutFx=0;
+const near=t=>{const px=Math.floor((P.x+P.w/2)/TS),py=Math.floor((P.y+P.h/2)/TS);for(let y=py-6;y<=py+6;y++)for(let x=px-8;x<=px+8;x++)if(tget(x,y)===t)return true;return false};
+const TUT=[
+ [['Сруби дерево топором (10 дерева)','Зрубай дерево сокирою (10 деревини)','Chop a tree with the axe (10 wood)'],()=>count('wood')>=30||count('bench')>0||near(27)],
+ [['Открой инвентарь (E / 🎒) и скрафти верстак','Відкрий інвентар (E / 🎒) і скрафти верстак','Open the inventory (E / 🎒) and craft a workbench'],()=>count('bench')>0||near(27)],
+ [['Поставь верстак на землю','Постав верстак на землю','Place the workbench on the ground'],()=>near(27)],
+ [['Накопай 20 камня киркой','Накопай 20 каменю киркою','Mine 20 stone with the pickaxe'],()=>count('stone')>=20||count('furnace')>0||near(28)],
+ [['Сделай у верстака печь и поставь её','Зроби біля верстака піч і постав її','Craft a furnace at the workbench and place it'],()=>near(28)],
+ [['Найди руду под землёй (3 шт.)','Знайди руду під землею (3 шт.)','Find ore underground (3 pieces)'],()=>['copper','iron','gold','frost'].some(k=>count(k)>=3)||['copperbar','ironbar','goldbar','frostbar'].some(k=>count(k)>0)],
+ [['Переплавь руду в слиток у печи','Переплав руду на злиток біля печі','Smelt ore into a bar at the furnace'],()=>['copperbar','ironbar','goldbar','frostbar','voidbar'].some(k=>count(k)>0)||near(29)],
+ [['Собери 5 железных слитков и сделай наковальню','Збери 5 залізних злитків і зроби ковадло','Get 5 iron bars and craft an anvil'],()=>count('anvil')>0||near(29)],
+ [['Скуй оружие на наковальне — оно появится и в основной игре','Скуй зброю на ковадлі — вона з’явиться й в основній грі','Forge a weapon at the anvil — it also appears in the main game'],()=>['w_mc5','w_ax5','w_hm5'].some(k=>count(k)>0)],
+ [['Скрафти предмет призыва и победи босса своего биома','Скрафти предмет виклику й переможи боса свого біому','Craft a summoning item and defeat your biome boss'],()=>Object.keys(bossKills).length>0]];
+function drawTut(c,u,x,y){
+ while(tut<TUT.length&&TUT[tut][1]()){tut++;tutFx=2.5;try{if(typeof window.sfx==='function')window.sfx('coin')}catch(e){}}
+ if(tut>=TUT.length&&tutFx<=0)return;
+ tutFx=Math.max(0,tutFx-1/60);
+ const txt=tut>=TUT.length?T('✔ Обучение пройдено — мир твой!','✔ Навчання пройдено — світ твій!','✔ Tutorial complete — the world is yours!'):'🧭 '+(tut+1)+'/'+TUT.length+'  '+TN(TUT[tut][0]);
+ c.font='700 '+Math.round(13*u)+'px system-ui';c.textAlign='left';const w=c.measureText(txt).width+16*u;
+ c.fillStyle=tutFx>0?'rgba(70,120,40,.85)':'rgba(16,12,34,.72)';rrect(c,x,y,w,24*u,7*u);c.fill();
+ c.fillStyle=tutFx>0?'#d8ffc8':'#ffe9a8';c.fillText(txt,x+8*u,y+16.5*u)}
 
 /* ---------- crafting ---------- */
 // st: station tile needed (0 = by hand)
