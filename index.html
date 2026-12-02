@@ -7246,6 +7246,7 @@ function swing(W,base,w){
  if(W.aoe)for(const h of hitList){for(const o of enemies)if(o!==h&&!hitList.includes(o)&&dist(o.x,o.y,h.x,h.y)<W.aoe){const d=Math.round(base*.5);o.hp-=d;o.hit=.08;float(o.x,o.y-o.r*2,String(d),'#ffd0a0')}burst(h.x,h.y-h.r*.8,'#ffb060',10,5)}
  if(slam)burst(cxs,cys+.3,'#d8c8a8',16,6);
  for(const e of enemies.slice())if(e.hp<=0)killEnemy(e);
+ for(const [id,o] of others)if(inZone(o.x,o.y-.4,.3))pvpHint(o);
  if(pvp)for(const [id,o] of others){if(inZone(o.x,o.y-.4,.3)&&pvpHit(id,o,base))float(o.x,o.y-1,String(Math.round(base)),'#ff9a9a')}
 }
 function ability(){
@@ -7340,7 +7341,7 @@ function mineTick(dt,hold,tgt){
  if(!mining||mining.i!==i)mining={i,x:t.x,y:t.y,t:0,h:mm.h/(1+.45*SAVE.pick)};
  mining.t+=dt;if(R()<dt*12)burst(t.x+.5,t.y+.5,k?'#9a8a70':'#8a6a4a',1,2);
  if(mining.t>=mining.h){
-  for(const r in mm.d){SAVE.res[r]=(SAVE.res[r]|0)+mm.d[r];float(t.x+.5,t.y,'+'+mm.d[r]+' '+TN(RESN[r]),RESC[r])}
+  for(const r in mm.d){SAVE.res[r]=(SAVE.res[r]|0)+mm.d[r];SAVE.got=SAVE.got||{};SAVE.got[r]=(SAVE.got[r]|0)+mm.d[r];float(t.x+.5,t.y,'+'+mm.d[r]+' '+TN(RESN[r]),RESC[r])}
   if(k==='flag'){netClaim(i,null)}
   if(k==='chest'){const st=chests.get(i);if(st)for(const it of st)if(it)dropBag(t.x+.5,t.y+.5,[it],null);chests.delete(i);netChest(i,null)}
   if(k==='bed'&&SAVE.bed&&SAVE.bed.x===t.x&&SAVE.bed.y===t.y)SAVE.bed=null;
@@ -7357,7 +7358,7 @@ function place(){
  if(b.d==='flag'){
   if(SAVE.flag){say(T('Флаг уже стоит — сломай старый, чтобы перенести','Прапор уже стоїть — зламай старий, щоб перенести','You already have a flag — break it to move it'));return}
   for(const c of CLAIMS.values())if(Math.abs(c.x-t.x)<=c.r+CLAIM_R&&Math.abs(c.y-t.y)<=c.r+CLAIM_R&&!mine(c)){say(T('Слишком близко к чужому привату','Занадто близько до чужого привату','Too close to someone else’s claim'));return}}
- pay(b.c);
+ pay(b.c);SAVE.built=SAVE.built||{};SAVE.built[b.d||('fl'+b.fl)]=1;
  if(b.fl)setTile(t.x,t.y,null,b.fl);else setTile(t.x,t.y,DI[b.d],null);
  if(b.d==='bed'){SAVE.bed={x:t.x,y:t.y};say('🛏 '+T('Точка возрождения сохранена','Точку відродження збережено','Respawn point set'))}
  if(b.d==='chest'){chests.set(i,[null,null,null,null,null,null,null,null]);netChest(i,chests.get(i))}
@@ -7394,6 +7395,27 @@ function dropsTick(){const now=Date.now();
   if(!P.dead&&dist(d.x,d.y,P.x,P.y)<.9){for(const k in d.r){SAVE.res[k]=(SAVE.res[k]|0)+(d.r[k]|0);float(P.x,P.y-1.2,'+'+d.r[k]+' '+TN(RESN[k]||[k,k,k]),RESC[k]||'#fff')}
    DROPS.delete(id);if(SAVE.drops)delete SAVE.drops[id];try{netDrop(id,null)}catch(e){}say('🎒 '+T('Подобраны ресурсы','Підібрано ресурси','Resources picked up')+(d.o!==myId()?' ('+String(d.n).slice(0,16)+')':''),2);saveNow()}}}
 let _nmT=-1,_nm=null;function nearestMinableCached(){if(timeNow-_nmT>.2||timeNow<_nmT){_nmT=timeNow;_nm=P&&M?nearestMinable():null}return _nm}
+
+let pvpHintT=-9;
+function pvpHint(o){if(timeNow-pvpHintT<4)return;
+ if(TEAM&&TEAM.m&&o&&TEAM.m[[...others].find(([k,v])=>v===o)?.[0]]){pvpHintT=timeNow;say('🤝 '+T('Это твоя команда — своих бить нельзя','Це твоя команда — своїх бити не можна','That is your teammate'),2);return}
+ if(!pvp){pvpHintT=timeNow;say('🛡 '+T('PvP выключен. Чтобы драться с игроками — ОБА нажмите «PvP» вверху справа','PvP вимкнено. Щоб битися з гравцями — ОБИДВА натисніть «PvP» вгорі праворуч','PvP is off. To fight players, BOTH press “PvP” at the top right'),4);return}
+ if(o&&!o.d.pv){pvpHintT=timeNow;say('🛡 '+String(o.d.n).slice(0,16)+T(' не включил PvP',' не увімкнув PvP',' has PvP off'),3);return}
+ if(inSafe(P.x,P.y)||o&&inSafe(o.x,o.y)){pvpHintT=timeNow;say('🛡 '+T('У точки появления и в приватах драться нельзя — отойдите подальше','Біля точки появи й у приватах битися не можна — відійдіть далі','No fighting near spawn or inside claims — walk away'),3)}}
+/* ---------- first steps: a short quest line that teaches gathering, tools, building, team ---------- */
+const QUESTS=[
+ {id:'wood',n:5,v:()=>(SAVE.got&&SAVE.got.wood)|0,t:()=>isTouch?T('Добудь 5 дерева: подойди к дереву и ЗАЖМИ ⛏ (кнопка справа)','Добудь 5 дерева: підійди до дерева і ЗАТИСНИ ⛏ (кнопка праворуч)','Gather 5 wood: walk up to a tree and HOLD ⛏'):T('Добудь 5 дерева: подойди к дереву и ЗАЖМИ E','Добудь 5 дерева: підійди до дерева і ЗАТИСНИ E','Gather 5 wood: walk up to a tree and HOLD E')},
+ {id:'stone',n:5,v:()=>(SAVE.got&&SAVE.got.stone)|0,t:()=>T('Добудь 5 камня: серые камни, так же','Добудь 5 каменю: сірі камені, так само','Gather 5 stone: grey rocks, same way')},
+ {id:'bench',n:1,v:()=>SAVE.built&&SAVE.built.bench?1:0,t:()=>isTouch?T('Поставь верстак: 🏗 → «Верстак», потом ＋ и тап по земле','Постав верстак: 🏗 → «Верстак», потім ＋ і тап по землі','Place a workbench: 🏗 → Workbench, then ＋ and tap the ground'):T('Поставь верстак: B → «Верстак», потом ПКМ по земле','Постав верстак: B → «Верстак», потім ПКМ по землі','Place a workbench: B → Workbench, then right-click the ground')},
+ {id:'copper',n:8,v:()=>(SAVE.got&&SAVE.got.copper)|0,t:()=>T('Добудь 8 меди: камни с оранжевыми пятнами','Добудь 8 міді: камені з помаранчевими плямами','Gather 8 copper: rocks with orange spots')},
+ {id:'pick',n:1,v:()=>SAVE.pick>=1?1:0,t:()=>T('Сделай медную кирку: встань у верстака → ','Зроби мідну кирку: стань біля верстака → ','Craft a copper pickaxe: stand at the workbench → ')+(isTouch?'🏗':'B')+T(' → «Медная кирка»',' → «Мідна кирка»',' → Copper Pickaxe')},
+ {id:'flag',n:1,v:()=>SAVE.built&&SAVE.built.flag?1:0,t:()=>T('Поставь «Флаг привата» — земля 17×17 вокруг станет твоей','Постав «Прапор привату» — земля 17×17 навколо стане твоєю','Place a claim flag — the 17×17 land around it becomes yours')},
+ {id:'bed',n:1,v:()=>SAVE.built&&SAVE.built.bed?1:0,t:()=>T('Поставь кровать — здесь будешь возрождаться','Постав ліжко — тут відроджуватимешся','Place a bed — you will respawn there')},
+ {id:'team',n:1,skip:1,v:()=>SAVE.team?1:0,t:()=>T('Позови друга: ','Поклич друга: ','Invite a friend: ')+(isTouch?'👥':'T')+T(' → «Пригласить» у его ника',' → «Запросити» біля його ніка',' → Invite next to their name')},
+ {id:'iron',n:1,v:()=>SAVE.pick>=2?1:0,t:()=>T('Железо (камни с белыми пятнами) → железная кирка. Дальше — оружие и броня у верстака','Залізо (камені з білими плямами) → залізна кирка. Далі — зброя й броня біля верстака','Iron (white-spotted rocks) → iron pickaxe. Then weapons & armor at the workbench')}];
+function questNow(){SAVE.q=SAVE.q|0;while(SAVE.q<QUESTS.length&&QUESTS[SAVE.q].v()>=QUESTS[SAVE.q].n){questDone()}return SAVE.q<QUESTS.length?QUESTS[SAVE.q]:null}
+function questDone(){const i=SAVE.q|0;SAVE.q=i+1;if(SAVE.lv<20)gainXP(20+i*15);SAVE.hpP=(SAVE.hpP|0)+1;say('✅ '+T('Задание выполнено! +1 зелье','Завдання виконано! +1 зілля','Quest done! +1 potion'),2.5);saveNow()}
+function questSkip(){SAVE.q=(SAVE.q|0)+1;saveNow()}
 
 /* ================= online: shared world, claims, chests, teams, chat, pvp ================= */
 const ROOT='rooms/ow2/';
@@ -7810,6 +7832,14 @@ function drawHUD(){
  tx((PW===0?'':T('Королевство Клода','Королівство Клода','Realm of Claude')+' · ')+TN((BIO[z]||BIO[1]).n),10*DPR,HY+22*DPR,14*DPR,'#ffd27a');
  tx((mode==='fight'?'⚔ '+T('Бой','Бій','Fight'):'⛏ '+T('Стройка','Будівництво','Build')+' · '+TN(BUILD[buildSel].n))+(pvp?'  · PvP':''),10*DPR,HY+40*DPR,12*DPR,mode==='fight'?'#ffb08a':'#9fe3ff');
  const c=claimAt(P.x|0,P.y|0);if(c)tx('🚩 '+(mine(c)?T('Твой приват','Твій приват','Your claim'):T('Приват: ','Приват: ','Claim: ')+String(c.on).slice(0,16)),10*DPR,HY+56*DPR,12*DPR,mine(c)?'#7dff9a':'#ff9a9a');
+ {const q=questNow();if(q&&!menu){const w=Math.min(PW===0?VW*.36:VW*.3,330*DPR),qx=10*DPR,qy=HY+64*DPR;const lines=wrapTxt(q.t(),w-16*DPR,12*DPR);const hh=(30+lines.length*15+12)*DPR;
+  rr(qx,qy,w,hh,'rgba(20,16,30,.82)','#ffd257',2*DPR);tx('📜 '+T('Задание ','Завдання ','Quest ')+((SAVE.q|0)+1)+'/'+QUESTS.length,qx+8*DPR,qy+16*DPR,12*DPR,'#ffd257');
+  lines.forEach((l,i)=>tx(l,qx+8*DPR,qy+(33+i*15)*DPR,12*DPR,'#fff'));
+  if(q.n>1){const v=Math.min(q.n,q.v());cx.fillStyle='#000';cx.fillRect(qx+8*DPR,qy+hh-9*DPR,w-16*DPR,4*DPR);cx.fillStyle='#7dff9a';cx.fillRect(qx+8*DPR,qy+hh-9*DPR,(w-16*DPR)*v/q.n,4*DPR);tx(v+'/'+q.n,qx+w-8*DPR,qy+16*DPR,11*DPR,'#7dff9a','right')}
+  btn(qx,qy,w,hh,()=>{menu='help'},T('Как играть','Як грати','How to play'));
+  if(q.skip){const sw=78*DPR;rr(qx+w-sw-6*DPR,qy+4*DPR,sw,16*DPR,'#3d3d48','#000');tx(T('пропустить','пропустити','skip'),qx+w-sw/2-6*DPR,qy+15*DPR,10*DPR,'#ccc','center');btn(qx+w-sw-6*DPR,qy+4*DPR,sw,16*DPR,()=>questSkip())}}}
+ if(mode==='build'&&!menu){const s=isTouch?T('🧱 Стройка: тап — сломать · ＋ — ставить «','🧱 Будівництво: тап — зламати · ＋ — ставити «','🧱 Build: tap breaks · ＋ places “')+TN(BUILD[buildSel].n)+T('» · ⚔ — к бою','» · ⚔ — до бою','” · ⚔ back to fight'):T('🧱 РЕЖИМ СТРОЙКИ: ЛКМ — сломать · ПКМ — поставить «','🧱 РЕЖИМ БУДІВНИЦТВА: ЛКМ — зламати · ПКМ — поставити «','🧱 BUILD MODE: LMB breaks · RMB places “')+TN(BUILD[buildSel].n)+T('» · B — выбрать · Q — назад к бою','» · B — вибрати · Q — назад до бою','” · B pick · Q back to fight');
+  cx.font='bold '+Math.round(13*DPR)+'px '+FONT;const w=cx.measureText(s).width+24*DPR,by=isTouch?VH*.2:VH-64*DPR;rr(VW/2-w/2,by,w,24*DPR,'rgba(20,40,60,.88)','#9fe3ff',2*DPR);tx(s,VW/2,by+16*DPR,13*DPR,'#fff','center')}
  // pvp toggle chip
  const bw=70*DPR,bh=22*DPR,bx=PW===0?VW-176*DPR-16*DPR-bw:VW-bw-10*DPR,by=10*DPR;rr(bx,by,bw,bh,pvp?'#6a2020':'#2a2a34','#000');tx('PvP '+(pvp?T('вкл','увімк','on'):T('выкл','вимк','off')),bx+bw/2,by+14*DPR,11*DPR,'#fff','center');
  btn(bx,by,bw,bh,()=>{pvp=!pvp;netSend(true)},T('Бить других игроков вне приватов и спавна. Своих по команде — нельзя','Бити інших гравців поза приватами й спавном. Своїх по команді — не можна','Fight other players outside claims and spawn. Teammates are safe'));
@@ -7848,15 +7878,22 @@ function drawMenus(){
   CRAFT.forEach((r,i)=>{const xx=x+14*DPR+(i%2)*(cw+8*DPR),y2=yy+Math.floor(i/2)*(rh+5*DPR);if(y2+rh>y+h-6*DPR)return;const ok=nb&&canPay(r.c)&&!(r.pick&&SAVE.pick>=r.pick);
    rr(xx,y2,cw,rh,'#2d2b36','#000');tx(craftName(r),xx+6*DPR,y2+13*DPR,12*DPR,ok?'#fff':'#888');tx(costText(r.c),xx+6*DPR,y2+26*DPR,10*DPR,ok?'#9fe3ff':'#a66');btn(xx,y2,cw,rh,()=>craft(r))})}
  if(menu==='team'){
-  const w=Math.min(VW*.8,440*DPR),h=Math.min(VH*.7,330*DPR);const {x,y}=menuBox('👥 '+T('Команда (до 4)','Команда (до 4)','Team (up to 4)'),w,h);let yy=y+56*DPR;
-  if(!NET.r){tx(T('Нет связи с сервером — команды работают онлайн','Немає зв’язку з сервером — команди працюють онлайн','Offline — teams need a connection'),x+14*DPR,yy,12*DPR,'#ff9a9a');return}
-  if(!SAVE.team){tx(T('Ты не в команде. Позови игрока рядом (панель справа внизу)','Ти не в команді. Поклич гравця поруч (панель праворуч унизу)','No team yet. Invite a player nearby (bottom right panel)'),x+14*DPR,yy,12*DPR,'#ddd');yy+=26*DPR;
-   const bw=170*DPR;rr(x+14*DPR,yy,bw,28*DPR,'#2f6a3a','#000');tx(T('Создать команду','Створити команду','Create a team'),x+14*DPR+bw/2,yy+19*DPR,13*DPR,'#fff','center');btn(x+14*DPR,yy,bw,28*DPR,()=>teamCreate());return}
-  const m=TEAM&&TEAM.m?TEAM.m:{};for(const id in m){const lead=TEAM.o===id;tx((lead?'👑 ':'• ')+String(m[id]).slice(0,16)+(id===NET.id?' ('+T('ты','ти','you')+')':''),x+14*DPR,yy,14*DPR,id===NET.id?'#ffd27a':'#7dff9a');
-   if(TEAM.o===NET.id&&id!==NET.id){const bw=80*DPR;rr(x+w-bw-14*DPR,yy-15*DPR,bw,20*DPR,'#6a2f2f','#000');tx(T('Убрать','Прибрати','Kick'),x+w-bw/2-14*DPR,yy,11*DPR,'#fff','center');btn(x+w-bw-14*DPR,yy-15*DPR,bw,20*DPR,()=>teamKick(id))}
-   yy+=26*DPR}
-  yy+=10*DPR;tx(T('Общий приват, без урона по своим, свои видны на карте','Спільний приват, без шкоди своїм, свої видно на мапі','Shared claims, no friendly fire, teammates on the map'),x+14*DPR,yy,11*DPR,'#b9b9c8');yy+=22*DPR;
-  const bw=150*DPR;rr(x+14*DPR,yy,bw,26*DPR,'#6a2f2f','#000');tx(T('Выйти из команды','Вийти з команди','Leave the team'),x+14*DPR+bw/2,yy+18*DPR,12*DPR,'#fff','center');btn(x+14*DPR,yy,bw,26*DPR,()=>teamLeave())}
+  const w=Math.min(VW*.86,520*DPR),hh=Math.min(VH*.86,400*DPR);const {x,y}=menuBox('👥 '+T('Команда (до 4) и игроки','Команда (до 4) і гравці','Team (up to 4) & players'),w,hh);let yy=y+58*DPR;const fs=13*DPR,rh=28*DPR;
+  if(!NET.r){tx(T('Нет связи с сервером — войди в аккаунт игры и проверь интернет','Немає зв’язку з сервером — увійди в акаунт гри й перевір інтернет','Offline — sign in to your game account and check the internet'),x+14*DPR,yy,12*DPR,'#ff9a9a');return}
+  const bb=(lab,bx,by,bw,col,fn)=>{rr(bx,by,bw,22*DPR,col,'#000');tx(lab,bx+bw/2,by+15*DPR,11*DPR,'#fff','center');btn(bx,by,bw,22*DPR,fn)};
+  for(const inv of INVITES.slice(0,3)){rr(x+10*DPR,yy-16*DPR,w-20*DPR,rh,'#2f3a22','#7dff9a');tx('✉ '+String(inv.n).slice(0,16)+T(' зовёт в команду',' кличе в команду',' invites you'),x+18*DPR,yy+2*DPR,fs,'#fff');
+   bb(T('Принять','Прийняти','Accept'),x+w-190*DPR,yy-13*DPR,84*DPR,'#2f6a3a',()=>teamAccept(inv));bb(T('Нет','Ні','No'),x+w-100*DPR,yy-13*DPR,80*DPR,'#6a2f2f',()=>teamDecline(inv));yy+=rh+6*DPR}
+  const tm=TEAM&&TEAM.m?TEAM.m:null;
+  tx(tm?T('Твоя команда:','Твоя команда:','Your team:'):T('Ты пока без команды','Ти поки без команди','You have no team yet'),x+14*DPR,yy,fs,'#ffd27a');yy+=22*DPR;
+  if(tm){for(const id in tm){tx((TEAM.o===id?'👑 ':'• ')+String(tm[id]).slice(0,16)+(id===NET.id?' ('+T('ты','ти','you')+')':''),x+22*DPR,yy,fs,id===NET.id?'#ffd27a':'#7dff9a');
+    if(TEAM.o===NET.id&&id!==NET.id)bb(T('Убрать','Прибрати','Kick'),x+w-100*DPR,yy-15*DPR,80*DPR,'#6a2f2f',()=>teamKick(id));yy+=24*DPR}
+   bb(T('Выйти из команды','Вийти з команди','Leave team'),x+22*DPR,yy-12*DPR,150*DPR,'#6a2f2f',()=>teamLeave());yy+=24*DPR}
+  yy+=8*DPR;tx(T('Сейчас в мире:','Зараз у світі:','In the world now:'),x+14*DPR,yy,fs,'#ffd27a');yy+=22*DPR;
+  const list=[...others.entries()].sort((a,b)=>dist(a[1].x,a[1].y,P.x,P.y)-dist(b[1].x,b[1].y,P.x,P.y));
+  if(!list.length)tx(T('Никого нет. Друг должен открыть мир у себя — тогда он появится здесь','Нікого немає. Друг має відкрити світ у себе — тоді він з’явиться тут','Nobody here. Your friend has to open the world too'),x+22*DPR,yy,12*DPR,'#b9b9c8');
+  for(const [id,o] of list.slice(0,6)){if(yy>y+hh-40*DPR)break;const mate=tm&&tm[id];tx(String(o.d.n).slice(0,16)+'  · '+T('ур. ','рів. ','lv ')+(o.d.lv|0)+' · '+Math.round(dist(o.x,o.y,P.x,P.y))+T('м','м','m')+(o.d.pv?' · PvP':''),x+22*DPR,yy,fs,mate?'#7dff9a':'#fff');
+   if(!mate)bb(T('Пригласить','Запросити','Invite'),x+w-120*DPR,yy-15*DPR,100*DPR,'#2f4f6a',()=>teamInvite(id,o));yy+=26*DPR}
+  tx(T('В команде: общий приват, нельзя бить своих, свои видны на карте зелёным','У команді: спільний приват, не можна бити своїх, свої видно на мапі зеленим','Team: shared claims, no friendly fire, teammates in green on the map'),x+14*DPR,y+hh-14*DPR,10*DPR,'#b9b9c8')}
  if(menu==='map'){const s=Math.min(VW,VH)*.9;const x=(VW-s)/2,y=(VH-s)/2;rr(x-4,y-4,s+8,s+8,'#000','#f26b3a',3*DPR);cx.drawImage(miniImg(M),x,y,s,s);cx.globalAlpha=.9;cx.drawImage(fogC,x,y,s,s);cx.globalAlpha=1;
   const k=s/MW;cx.fillStyle='#ffe14a';cx.fillRect(x+P.x*k-4*DPR,y+P.y*k-4*DPR,8*DPR,8*DPR);
   for(const h of M.heroes)if(h.dead<=timeNow&&SEEN[(h.y|0)*MW+(h.x|0)]){cx.fillStyle='#d36bff';cx.fillRect(x+h.x*k-4*DPR,y+h.y*k-4*DPR,8*DPR,8*DPR)}
@@ -7973,6 +8010,7 @@ function owUpdate(dt){
     if(s.aoe){for(const o of enemies)if(o!==e&&dist(o.x,o.y,e.x,e.y)<s.aoe){o.hp-=Math.round(d*.5);o.hit=.08}burst(e.x,e.y,s.col,8,4)}
     if(!s.pierce){dead=true;break}}}
    for(const e of enemies.slice())if(e.hp<=0)killEnemy(e);
+   if(!dead&&!s.ghost)for(const [id,o] of others)if(dist(s.x,s.y,o.x,o.y-.4)<.45)pvpHint(o);
    if(!dead&&pvp)for(const [id,o] of others){if(dist(s.x,s.y,o.x,o.y-.4)<.45&&pvpHit(id,o,s.dmg)){dead=true;float(o.x,o.y-1,String(Math.round(s.dmg)),'#ff9a9a');break}}}
   if(dead)pshots.splice(i,1)}
  // enemy shots
@@ -8087,7 +8125,7 @@ try{if(typeof update==='function'){const prev=update;update=function(dt){const b
 window.__OW={open:()=>openOW(),close:closeOW,isOpen:()=>open,intro:()=>playIntro(()=>openOW(true)),stage:()=>window.__OWSTAGE.slice(),
  _dbg:()=>({P,lv:SAVE&&SAVE.lv,res:SAVE&&SAVE.res,en:enemies.length,mode,menu,net:!!NET.r,others:others.size,claims:CLAIMS.size,cam:[camX,camY],KP,TSD}),
  _tp:(x,y)=>{P.x=x;P.y=y},_give:it=>addInv(it),_res:(k,n)=>{SAVE.res[k]=(SAVE.res[k]|0)+n},_lv:l=>{SAVE.lv=l;P.hp=stat('hp')},_heroes:()=>M.heroes.map(h=>[h.b,Math.round(h.x),Math.round(h.y)]),_mode:m=>{mode=m},_menu:m=>{menu=m},
- _aim:(x,y)=>{mouse.x=x/DPR;mouse.y=y/DPR},_tile:(x,y)=>[DK[M.deco[y*MW+x]],M.fl[y*MW+x],M.bio[y*MW+x]],_place:(x,y,sel)=>{buildSel=sel;mouseW.x=x+.5;mouseW.y=y+.5;const tt=targetTile;place()},_spawn:()=>M.spawn,_hit:n=>hurtPlayer(n,'test'),_st:()=>({ctag:P.ctag,res:Object.assign({},SAVE.res),drops:[...DROPS.values()].map(d=>[+d.x.toFixed(1),+d.y.toFixed(1),JSON.stringify(d.r)]),x:+P.x.toFixed(1),y:+P.y.toFixed(1),open}),_zoom:z=>{window.__owZoom=z;resize()},_spawnE:(key,n,r)=>{for(let i=0;i<n;i++){const a=i/n*6.283+R();enemies.push(makeEnemy(key,P.x+Math.cos(a)*r,P.y+Math.sin(a)*r))}},_eq:(k,it)=>{SAVE.eq[k]=it},_inv:a=>{SAVE.inv=a.concat([null,null,null,null,null,null,null,null]).slice(0,8)},_pots:(a,b)=>{SAVE.hpP=a;SAVE.mpP=b},_hurt:n=>{P.hp=Math.max(1,P.hp-n)},_aimNear:(r)=>{let b=null,bd=1e9;for(const e of enemies){const d=dist(e.x,e.y,P.x,P.y);if(d<bd){bd=d;b=e}}if(b&&bd<(r||9)){mouse.x=sx(b.x)/DPR;mouse.y=sy(b.y-.4)/DPR;return Math.round(bd)}return 0},_fire:on=>{mouse.l=!!on},_heal:()=>{P.hp=stat('hp');P.mp=stat('mp')},_clear:(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)setTile(x,y,0,0,true)},_sheet:()=>{const L=[];for(const k in DECO)L.push(DECO[k]());for(const k in EN)L.push(monster(EN[k].seed,EN[k].sz,EN[k].pal,{round:EN[k].round})[0]);for(const h of HERO)L.push(monster(h.seed,h.sz,h.pal,{round:1})[0]);for(const a of ['none','iron','desert','diamond','golem','voiddiamond'])for(const f of [0,1,2,3,4])L.push(claudeSpr(a,f));for(const c of ['brown','purple','cyan','white'])L.push(bagSpr(c));
+ _aim:(x,y)=>{mouse.x=x/DPR;mouse.y=y/DPR},_tile:(x,y)=>[DK[M.deco[y*MW+x]],M.fl[y*MW+x],M.bio[y*MW+x]],_place:(x,y,sel)=>{buildSel=sel;mouseW.x=x+.5;mouseW.y=y+.5;const tt=targetTile;place()},_spawn:()=>M.spawn,_fakeNet:()=>{NET.r={set(){return null},ref(){},onValue(){return ()=>{}}};NET.id='me';others.set('f1',{d:{n:'Друг',x:P.x+3,y:P.y,lv:5,a:0,wt:'sword',wl:1,ar:'iron',pv:0,t:Date.now()},x:P.x+3,y:P.y,walk:0,shT:0});INVITES=[{from:'f2',n:'Вася',tm:'t1',t:Date.now()}]},_hit:n=>hurtPlayer(n,'test'),_st:()=>({ctag:P.ctag,res:Object.assign({},SAVE.res),drops:[...DROPS.values()].map(d=>[+d.x.toFixed(1),+d.y.toFixed(1),JSON.stringify(d.r)]),x:+P.x.toFixed(1),y:+P.y.toFixed(1),open}),_zoom:z=>{window.__owZoom=z;resize()},_spawnE:(key,n,r)=>{for(let i=0;i<n;i++){const a=i/n*6.283+R();enemies.push(makeEnemy(key,P.x+Math.cos(a)*r,P.y+Math.sin(a)*r))}},_eq:(k,it)=>{SAVE.eq[k]=it},_inv:a=>{SAVE.inv=a.concat([null,null,null,null,null,null,null,null]).slice(0,8)},_pots:(a,b)=>{SAVE.hpP=a;SAVE.mpP=b},_hurt:n=>{P.hp=Math.max(1,P.hp-n)},_aimNear:(r)=>{let b=null,bd=1e9;for(const e of enemies){const d=dist(e.x,e.y,P.x,P.y);if(d<bd){bd=d;b=e}}if(b&&bd<(r||9)){mouse.x=sx(b.x)/DPR;mouse.y=sy(b.y-.4)/DPR;return Math.round(bd)}return 0},_fire:on=>{mouse.l=!!on},_heal:()=>{P.hp=stat('hp');P.mp=stat('mp')},_clear:(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)setTile(x,y,0,0,true)},_sheet:()=>{const L=[];for(const k in DECO)L.push(DECO[k]());for(const k in EN)L.push(monster(EN[k].seed,EN[k].sz,EN[k].pal,{round:EN[k].round})[0]);for(const h of HERO)L.push(monster(h.seed,h.sz,h.pal,{round:1})[0]);for(const a of ['none','iron','desert','diamond','golem','voiddiamond'])for(const f of [0,1,2,3,4])L.push(claudeSpr(a,f));for(const c of ['brown','purple','cyan','white'])L.push(bagSpr(c));
  const [c,x]=mkCanvas(560,420);x.fillStyle='#5fa83d';x.fillRect(0,0,560,420);let X=4,Y=4,rh=0;for(const s of L){if(X+s.width>556){X=4;Y+=rh+4;rh=0}x.drawImage(s,X,Y);X+=s.width+4;rh=Math.max(rh,s.height)}return c.toDataURL()},_enemies:()=>enemies.map(e=>e.key+':'+Math.round(e.hp))};
 window.__OWbtnLabel=()=>'🌍 '+T('Открытый мир (dev)','Відкритий світ (dev)','Open world (dev)');
 })();
