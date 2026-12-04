@@ -6681,14 +6681,31 @@ try{Object.assign(TEXTS.en,{"Версия 7.1: всё по-русски": "Versi
  try{const P=CanvasRenderingContext2D.prototype;for(const fn of ['fillText','strokeText']){const o=P[fn];P[fn]=function(t,...a){if(typeof t==='string'&&UA.test(t)&&LGx()==='ru'){const r=ru(t.trim());if(r!==null)t=t.replace(t.trim(),r)}return o.call(this,t,...a)}}}catch(e){}
 })();
 </script>
-<!--OW-BEGIN--><script>
-window.__mainP=function(){try{return {x:P.x,y:P.y}}catch(e){return null}};window.__mainHide=function(on){try{if(on){if(!window.__dpl){window.__dpl=drawPlayer;drawPlayer=function(){}}}else if(window.__dpl){drawPlayer=window.__dpl;window.__dpl=null}}catch(e){}};
+<!--LVL-BEGIN--><script>/* V4: player level */(function(){
+window.__RM=window.__RM||[];if(window.__RM.indexOf('V4')<0)window.__RM.push('V4');
+const MAX=50;function need(l){return 80+40*(l-1)}
+function T(ru,ua,en){const g=(typeof SV==='object'&&SV.settings&&SV.settings.lang)||'ru';return g==='en'?en:g==='ua'?ua:ru}
+function ens(){if(typeof SV!=='object')return false;if(typeof SV.pxp!=='number'){SV.pxp=Math.max(0,(((SV.stats&&SV.stats.kills)||0)*30)|0,((SV.wins||0)*120)|0)}return true}
+function calc(x){let l=1;while(l<MAX&&x>=need(l)){x-=need(l);l++}return{l:l,x:x,n:need(l)}}
+window.PLV=function(){return ens()?calc(SV.pxp).l:1};
+window.PXP=function(){return ens()?calc(SV.pxp):{l:1,x:0,n:need(1)}};
+let tEl=null,tT=0;function pop(a,b){try{if(!tEl){tEl=document.createElement('div');tEl.id='lvlToast';tEl.style.cssText='position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:60;background:linear-gradient(#ffb347,#e8743b);color:#fff;font:900 22px system-ui,sans-serif;padding:12px 26px;border-radius:14px;border:3px solid #fff3;box-shadow:0 6px 24px #0008;text-align:center;pointer-events:none;transition:opacity .4s;opacity:0';document.body.appendChild(tEl)}tEl.innerHTML=a+'<div style="font:700 14px system-ui,sans-serif;opacity:.9;margin-top:3px">'+b+'</div>';tEl.style.opacity=1;clearTimeout(tT);tT=setTimeout(()=>tEl.style.opacity=0,3200)}catch(e){}}
+window.addPXP=function(a){if(!ens())return;const l0=calc(SV.pxp).l;SV.pxp+=Math.max(0,a|0);const l1=calc(SV.pxp).l;if(l1>l0){const c=25*l1;SV.coins=(SV.coins||0)+c;try{sfx('get')}catch(e){}pop('⭐ '+T('Уровень ','Рівень ','Level ')+l1+'!','+'+c+' '+T('Губби-коинов','Губбі-коїнів','Gubby coins'))}try{save()}catch(e){}};
+let lS='';try{const prev=update;update=function(dt){prev.apply(this,arguments);try{const s0=lS;lS=S;if(s0!=='win'&&s0!==''&&S==='win'&&B&&!window.__noLvl){let x=40+8*(bi|0);if(B.t===6)x+=100;addPXP(x)}}catch(e){}}}catch(e){}
+// lobby chip
+let chip=null;function draw(){try{if(!chip){chip=document.createElement('div');chip.id='lvlChip';chip.style.cssText='position:fixed;left:8px;top:8px;z-index:30;background:#1d2433e6;border:3px solid #ffb347;border-radius:12px;padding:5px 12px 7px;color:#fff;font:800 15px "Courier New",monospace;min-width:130px;pointer-events:none;display:none';chip.innerHTML='<div class="t"></div><div style="height:7px;background:#0006;border-radius:4px;margin-top:4px;overflow:hidden"><div class="b" style="height:100%;background:linear-gradient(90deg,#ffd23a,#ff8a3a);width:0"></div></div>';document.body.appendChild(chip)}
+const on=typeof S!=='undefined'&&S==='menu';chip.style.display=on?'block':'none';if(!on)return;const p=PXP();chip.querySelector('.t').textContent='⭐ '+T('Ур. ','Рів. ','Lv ')+p.l+(p.l>=MAX?'  MAX':'   '+p.x+'/'+p.n);chip.querySelector('.b').style.width=(p.l>=MAX?100:Math.round(p.x/p.n*100))+'%'}catch(e){}}
+setInterval(draw,400);
+})();</script><!--LVL-END-->
+<!--OW-BEGIN--><script>window.__mainP=function(){try{return {x:P.x,y:P.y}}catch(e){return null}};window.__mainHide=function(on){try{if(on){if(!window.__dpl){window.__dpl=drawPlayer;drawPlayer=function(){}}}else if(window.__dpl){drawPlayer=window.__dpl;window.__dpl=null}}catch(e){}};
 // internal: world prototype (dev only, hidden behind the owner panel)
 (function(){
 'use strict';
 window.__OWSTAGE=['R1'];
-const OW_PUBLIC=false;              // stays false until the realm is finished
-const OW_LEVEL=25;                  // player level that opens the realm (when public)
+const OW_PUBLIC=false;
+const OW_RELEASE=Date.UTC(2026,11,6,13,0,0); // Sunday 6 Dec, 15:00 Kyiv
+function owPublic(){return OW_PUBLIC||Date.now()>=OW_RELEASE||!!window.__owForcePub}              // stays false until the realm is finished
+const OW_LEVEL=20;                  // player level that opens the realm (when public)
 const SKEY='cbb_ow2';
 const lang=()=>{try{return (SV.settings&&SV.settings.lang)||'en'}catch(e){return 'en'}};
 const T=(ru,ua,en)=>{const l=lang();return l==='ru'?ru:l==='ua'?ua:en};
@@ -8090,7 +8107,7 @@ function drawTip(){
  let x=mouse.x*DPR+14*DPR,y=mouse.y*DPR+14*DPR;if(x+w>cv.width)x=mouse.x*DPR-w-8*DPR;if(y+h>cv.height)y=cv.height-h-4;
  rr(x,y,w,h,'rgba(16,14,22,.96)',bc,2*DPR);lines.forEach((l,i)=>tx(l.s,x+8*DPR,y+(i+1)*(f+4*DPR),f,l.c||(i?'#c8c8d8':'#fff')))}
 function drawDev(){
- if(OW_PUBLIC)return;const w=96*DPR,h=22*DPR,x=VW-w-90*DPR,y=10*DPR;rr(x,y,w,h,'#3a1a5a','#000');tx('▶ '+T('интро','інтро','intro'),x+w/2,y+14*DPR,11*DPR,'#e6ccff','center');
+ if(owPublic())return;const w=96*DPR,h=22*DPR,x=VW-w-90*DPR,y=10*DPR;rr(x,y,w,h,'#3a1a5a','#000');tx('▶ '+T('интро','інтро','intro'),x+w/2,y+14*DPR,11*DPR,'#e6ccff','center');
  btn(x,y,w,h,()=>{closeOW();if(!open)setTimeout(()=>playIntro(()=>openOW(true)),200)},T('Посмотреть анимацию первого входа (видно только тебе)','Подивитися анімацію першого входу (бачиш лише ти)','Preview the first-entry animation (dev only)'))}
 
 /* ================= saving the world locally (offline, and as a cache) ================= */
@@ -8103,9 +8120,11 @@ function loadEdits(){try{const a=JSON.parse(localStorage.getItem(EKEY)||'[]');fo
 /* ================= open / close ================= */
 const isAdm=()=>{try{return !!(window.isAdmin&&isAdmin())}catch(e){return false}};
 function playerLevel(){try{return window.PLV?PLV():(SV.lvl||0)}catch(e){return 0}}
-function unlocked(){return isAdm()||(OW_PUBLIC&&playerLevel()>=OW_LEVEL)}
+function introDone(){try{return !!JSON.parse(localStorage.getItem(SKEY)||'{}').intro}catch(e){return false}}
+function eligible(){return owPublic()&&playerLevel()>=OW_LEVEL}
+function unlocked(){return isAdm()||(eligible()&&introDone())}
 function openOW(skipGate){
- if(open)return;if(!skipGate&&!unlocked())return;if(!unlocked())return;
+ if(open)return;if(!skipGate&&!unlocked())return;
  try{const p=document.getElementById('onpan');if(p)p.style.display='none'}catch(e){}
  try{for(const k in K)K[k]=false}catch(e){}
  if(!root)build();
@@ -8170,18 +8189,33 @@ function playIntro2(done,mp0){
    o.fillStyle='#000';o.fillText(T('КОРОЛЕВСТВО КЛОДА','КОРОЛІВСТВО КЛОДА','REALM OF CLAUDE'),ov.width/2+3,ov.height*.3+3);o.fillStyle='#e6ccff';o.fillText(T('КОРОЛЕВСТВО КЛОДА','КОРОЛІВСТВО КЛОДА','REALM OF CLAUDE'),ov.width/2,ov.height*.3);o.globalAlpha=1}
   if(t<4.7)requestAnimationFrame(step);else ov.remove()}
  requestAnimationFrame(step)}
-// when the realm is public: the first boss win after reaching the level pulls Claude in
-try{if(typeof update==='function'){const prev=update;update=function(dt){const b=S;prev.call(this,dt);
- try{if(OW_PUBLIC&&b==='win'&&S!=='win'&&unlocked()){const s=JSON.parse(localStorage.getItem(SKEY)||'{}');if(!s.intro){try{toMenu()}catch(e){}playIntro(()=>openOW())}}}catch(e){}}}}catch(e){}
+// when the realm is public: from level 20 every boss fight has a 10% chance that a portal
+// opens mid-fight and pulls Claude in (only once); after that a menu button leads there
+let pullT=-1,pullFreeze=false,lastS='';
+function noPullMode(){try{if(window.__pvpOn)return true}catch(e){}try{if(typeof TOUR!=='undefined'&&TOUR.on)return true}catch(e){}return false}
+try{if(typeof update==='function'){const prev=update;update=function(dt){
+ if(pullFreeze)return;
+ prev.apply(this,arguments);
+ try{if(S==='fight'&&lastS!=='fight'){pullT=-1;if(eligible()&&!introDone()&&!noPullMode()&&(Math.random()<.10||window.__owForcePull))pullT=6+Math.random()*14}
+  if(S!=='fight')pullT=-1;
+  else if(pullT>0){pullT-=dt||0;if(pullT<=0){pullT=-1;if(B&&B.hp>0&&!open){pullFreeze=true;playIntro(()=>{pullFreeze=false;openOW(true)})}}}
+  lastS=S}catch(e){}}}}catch(e){}
+// main-menu button
+let mBtn=null;function menuBtn(){try{if(!mBtn){mBtn=document.createElement('button');mBtn.id='owMenuBtn';
+ mBtn.style.cssText='position:fixed;right:8px;top:58px;z-index:31;display:none;padding:8px 14px;border-radius:12px;border:3px solid #c08cff;background:linear-gradient(#5a2a8a,#3a1a5a);color:#fff;font:800 16px "Courier New",monospace;cursor:pointer;box-shadow:0 0 14px #a060ff99';
+ mBtn.onclick=()=>{try{au()}catch(e){}openOW()};document.body.appendChild(mBtn)}
+ const on=!open&&typeof S!=='undefined'&&S==='menu'&&unlocked();mBtn.style.display=on?'block':'none';
+ if(on){const t='🌍 '+T('Королевство Клода','Королівство Клода','Realm of Claude');if(mBtn.textContent!==t)mBtn.textContent=t;
+  const u=document.getElementById('upd');const r=u&&u.getBoundingClientRect();if(r&&r.width>0&&getComputedStyle(u).display!=='none'){mBtn.style.top=Math.round(r.bottom+6)+'px';mBtn.style.fontSize=Math.max(12,Math.min(16,r.height*.38))+'px'}}}catch(e){}}
+setInterval(menuBtn,400);
 
-window.__OW={open:()=>openOW(),close:closeOW,isOpen:()=>open,intro:()=>playIntro(()=>openOW(true)),stage:()=>window.__OWSTAGE.slice(),
+window.__OW={open:()=>openOW(),_pull:()=>pullT,close:closeOW,isOpen:()=>open,intro:()=>playIntro(()=>openOW(true)),stage:()=>window.__OWSTAGE.slice(),
  _dbg:()=>({P,lv:SAVE&&SAVE.lv,res:SAVE&&SAVE.res,en:enemies.length,mode,menu,net:!!NET.r,others:others.size,claims:CLAIMS.size,cam:[camX,camY],KP,TSD}),
  _tp:(x,y)=>{P.x=x;P.y=y},_give:it=>addInv(it),_res:(k,n)=>{SAVE.res[k]=(SAVE.res[k]|0)+n},_lv:l=>{SAVE.lv=l;P.hp=stat('hp')},_heroes:()=>M.heroes.map(h=>[h.b,Math.round(h.x),Math.round(h.y)]),_mode:m=>{mode=m},_menu:m=>{menu=m},
- _aim:(x,y)=>{mouse.x=x/DPR;mouse.y=y/DPR},_tile:(x,y)=>[DK[M.deco[y*MW+x]],M.fl[y*MW+x],M.bio[y*MW+x]],_place:(x,y,sel)=>{buildSel=sel;mouseW.x=x+.5;mouseW.y=y+.5;const tt=targetTile;place()},_spawn:()=>M.spawn,_inviteF:()=>{const o=others.get('f1');if(o)teamInvite('f1',o);INVITES=[]},_tab:i=>{buildTab=i},_craft:id=>{const r=CRAFT.find(r=>r.id===id);if(r)craft(r)},_panel:()=>togglePanel(),_berry:n=>{SAVE.berry=n},_bag:()=>dropBag(P.x+.3,P.y,[{k:'w',wt:'axe',t:3},{k:'ar',t:2},{k:'hp'}],null),_fakeJoin:()=>{const o=others.get('f1');if(o){o.d.tm=SAVE.team}},_q:()=>({q:SAVE.q|0,res:SAVE.res,pick:SAVE.pick,axe:SAVE.axe,berry:SAVE.berry,lv:SAVE.lv,hp:Math.round(P.hp),kills:SAVE.kills,team:SAVE.team}),_nm:()=>{const t=nearestMinable();return t?[t.x,t.y,DK[M.deco[t.y*MW+t.x]]]:null},_findK:(k,r)=>{let best=null,bd=1e9;for(let y=Math.max(0,(P.y|0)-r);y<Math.min(MH,(P.y|0)+r);y++)for(let x=Math.max(0,(P.x|0)-r);x<Math.min(MW,(P.x|0)+r);x++){if(DK[M.deco[y*MW+x]]!==k||!canEdit(x,y))continue;const d=dist(x,y,P.x,P.y);if(d<bd){bd=d;best=[x,y]}}return best},_scr:(x,y)=>[sx(x)/DPR,sy(y)/DPR],_fakeNet:()=>{NET.r={set(){return null},ref(){},onValue(){return ()=>{}}};NET.id='me';others.set('f1',{d:{n:'Друг',x:P.x+3,y:P.y,lv:5,a:0,wt:'sword',wl:1,ar:'iron',pv:0,t:Date.now()},x:P.x+3,y:P.y,walk:0,shT:0});INVITES=[{from:'f2',n:'Вася',tm:'t1',t:Date.now()}]},_hit:n=>hurtPlayer(n,'test'),_st:()=>({ctag:P.ctag,res:Object.assign({},SAVE.res),drops:[...DROPS.values()].map(d=>[+d.x.toFixed(1),+d.y.toFixed(1),JSON.stringify(d.r)]),x:+P.x.toFixed(1),y:+P.y.toFixed(1),open}),_zoom:z=>{window.__owZoom=z;resize()},_spawnE:(key,n,r)=>{for(let i=0;i<n;i++){const a=i/n*6.283+R();enemies.push(makeEnemy(key,P.x+Math.cos(a)*r,P.y+Math.sin(a)*r))}},_eq:(k,it)=>{SAVE.eq[k]=it},_inv:a=>{SAVE.inv=a.concat([null,null,null,null,null,null,null,null]).slice(0,8)},_pots:(a,b)=>{SAVE.hpP=a;SAVE.mpP=b},_hurt:n=>{P.hp=Math.max(1,P.hp-n)},_aimNear:(r)=>{let b=null,bd=1e9;for(const e of enemies){const d=dist(e.x,e.y,P.x,P.y);if(d<bd){bd=d;b=e}}if(b&&bd<(r||9)){mouse.x=sx(b.x)/DPR;mouse.y=sy(b.y-.4)/DPR;return Math.round(bd)}return 0},_fire:on=>{mouse.l=!!on},_heal:()=>{P.hp=stat('hp');P.mp=stat('mp')},_clear:(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)setTile(x,y,0,0,true)},_sheet:()=>{const L=[];for(const k in DECO)L.push(DECO[k]());for(const k in EN)L.push(monster(EN[k].seed,EN[k].sz,EN[k].pal,{round:EN[k].round})[0]);for(const h of HERO)L.push(monster(h.seed,h.sz,h.pal,{round:1})[0]);for(const a of ['none','iron','desert','diamond','golem','voiddiamond'])for(const f of [0,1,2,3,4])L.push(claudeSpr(a,f));for(const c of ['brown','purple','cyan','white'])L.push(bagSpr(c));
+ _aim:(x,y)=>{mouse.x=x/DPR;mouse.y=y/DPR},_tile:(x,y)=>[DK[M.deco[y*MW+x]],M.fl[y*MW+x],M.bio[y*MW+x]],_place:(x,y,sel)=>{buildSel=sel;mouseW.x=x+.5;mouseW.y=y+.5;const tt=targetTile;place()},_spawn:()=>M.spawn,_noE:()=>{enemies.length=0;eshots.length=0},_inviteF:()=>{const o=others.get('f1');if(o)teamInvite('f1',o);INVITES=[]},_tab:i=>{buildTab=i},_craft:id=>{const r=CRAFT.find(r=>r.id===id);if(r)craft(r)},_panel:()=>togglePanel(),_berry:n=>{SAVE.berry=n},_bag:()=>dropBag(P.x+.3,P.y,[{k:'w',wt:'axe',t:3},{k:'ar',t:2},{k:'hp'}],null),_fakeJoin:()=>{const o=others.get('f1');if(o){o.d.tm=SAVE.team}},_q:()=>({q:SAVE.q|0,res:SAVE.res,pick:SAVE.pick,axe:SAVE.axe,berry:SAVE.berry,lv:SAVE.lv,hp:Math.round(P.hp),kills:SAVE.kills,team:SAVE.team}),_nm:()=>{const t=nearestMinable();return t?[t.x,t.y,DK[M.deco[t.y*MW+t.x]]]:null},_findK:(k,r)=>{let best=null,bd=1e9;for(let y=Math.max(0,(P.y|0)-r);y<Math.min(MH,(P.y|0)+r);y++)for(let x=Math.max(0,(P.x|0)-r);x<Math.min(MW,(P.x|0)+r);x++){if(DK[M.deco[y*MW+x]]!==k||!canEdit(x,y))continue;const d=dist(x,y,P.x,P.y);if(d<bd){bd=d;best=[x,y]}}return best},_scr:(x,y)=>[sx(x)/DPR,sy(y)/DPR],_fakeNet:()=>{NET.r={set(){return null},ref(){},onValue(){return ()=>{}}};NET.id='me';others.set('f1',{d:{n:'Друг',x:P.x+3,y:P.y,lv:5,a:0,wt:'sword',wl:1,ar:'iron',pv:0,t:Date.now()},x:P.x+3,y:P.y,walk:0,shT:0});INVITES=[{from:'f2',n:'Вася',tm:'t1',t:Date.now()}]},_hit:n=>hurtPlayer(n,'test'),_st:()=>({ctag:P.ctag,res:Object.assign({},SAVE.res),drops:[...DROPS.values()].map(d=>[+d.x.toFixed(1),+d.y.toFixed(1),JSON.stringify(d.r)]),x:+P.x.toFixed(1),y:+P.y.toFixed(1),open}),_zoom:z=>{window.__owZoom=z;resize()},_spawnE:(key,n,r)=>{for(let i=0;i<n;i++){const a=i/n*6.283+R();enemies.push(makeEnemy(key,P.x+Math.cos(a)*r,P.y+Math.sin(a)*r))}},_eq:(k,it)=>{SAVE.eq[k]=it},_inv:a=>{SAVE.inv=a.concat([null,null,null,null,null,null,null,null]).slice(0,8)},_pots:(a,b)=>{SAVE.hpP=a;SAVE.mpP=b},_hurt:n=>{P.hp=Math.max(1,P.hp-n)},_aimNear:(r)=>{let b=null,bd=1e9;for(const e of enemies){const d=dist(e.x,e.y,P.x,P.y);if(d<bd){bd=d;b=e}}if(b&&bd<(r||9)){mouse.x=sx(b.x)/DPR;mouse.y=sy(b.y-.4)/DPR;return Math.round(bd)}return 0},_fire:on=>{mouse.l=!!on},_heal:()=>{P.hp=stat('hp');P.mp=stat('mp')},_clear:(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)setTile(x,y,0,0,true)},_sheet:()=>{const L=[];for(const k in DECO)L.push(DECO[k]());for(const k in EN)L.push(monster(EN[k].seed,EN[k].sz,EN[k].pal,{round:EN[k].round})[0]);for(const h of HERO)L.push(monster(h.seed,h.sz,h.pal,{round:1})[0]);for(const a of ['none','iron','desert','diamond','golem','voiddiamond'])for(const f of [0,1,2,3,4])L.push(claudeSpr(a,f));for(const c of ['brown','purple','cyan','white'])L.push(bagSpr(c));
  const [c,x]=mkCanvas(560,420);x.fillStyle='#5fa83d';x.fillRect(0,0,560,420);let X=4,Y=4,rh=0;for(const s of L){if(X+s.width>556){X=4;Y+=rh+4;rh=0}x.drawImage(s,X,Y);X+=s.width+4;rh=Math.max(rh,s.height)}return c.toDataURL()},_enemies:()=>enemies.map(e=>e.key+':'+Math.round(e.hp))};
 window.__OWbtnLabel=()=>'🌍 '+T('Открытый мир (dev)','Відкритий світ (dev)','Open world (dev)');
 })();
-
 </script><!--OW-END-->
 <script>/* mobile HUD layout: keep the small buttons from piling on each other */
 (function(){
