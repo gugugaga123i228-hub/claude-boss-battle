@@ -7311,7 +7311,7 @@ function drawNight(lights){const dk=darkness();if(dk<.02)return;const q=lowFx()?
  if(!LC||LC.width!==w||LC.height!==h){[LC,LX]=mkCanvas(w,h);LX.imageSmoothingEnabled=true}
  LX.globalCompositeOperation='source-over';LX.fillStyle='rgb(6,10,34)';LX.fillRect(0,0,w,h);LX.globalCompositeOperation='destination-out';
  for(const l of lights){const X=sx(l.x)/q,Y=sy(l.y)/q,r=l.r*TSD/q;if(X<-r||Y<-r||X>w+r||Y>h+r)continue;const g=LX.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,'rgba(0,0,0,'+(l.a||1)+')');g.addColorStop(.55,'rgba(0,0,0,'+((l.a||1)*.7)+')');g.addColorStop(1,'rgba(0,0,0,0)');LX.fillStyle=g;LX.fillRect(X-r,Y-r,r*2,r*2)}
- cx.save();cx.imageSmoothingEnabled=true;cx.globalAlpha=.66*dk;cx.drawImage(LC,0,0,w*q,h*q);cx.restore();cx.imageSmoothingEnabled=false;
+ cx.save();cx.imageSmoothingEnabled=true;cx.globalAlpha=(PHONE?.56:.66)*dk;cx.drawImage(LC,0,0,w*q,h*q);cx.restore();cx.imageSmoothingEnabled=false;
  // warm halo of flames on top
  if(!lowFx()){cx.save();cx.globalCompositeOperation='lighter';for(const l of lights){if(!l.warm)continue;const X=sx(l.x),Y=sy(l.y),r=l.r*TSD*.7;if(X<-r||Y<-r||X>VW+r||Y>VH+r)continue;
   const fl=.85+.15*Math.sin(timeNow*11+l.x*3);const g=cx.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,'rgba(255,150,50,'+(.22*dk*fl)+')');g.addColorStop(1,'rgba(255,120,40,0)');cx.fillStyle=g;cx.fillRect(X-r,Y-r,r*2,r*2)}cx.restore()}
@@ -8720,7 +8720,7 @@ function evArrow(){if(!evActive())return;const left=Math.max(0,Math.ceil((EV.u-D
 /* ---- portals & dungeons ---- */
 let PORTALS=[];const DG={a:-1,b:1,spawned:false,t:0};
 function initPortals(){PORTALS=ARENA.map(([x,y])=>({x:x+.5,y:y-5.5,b:0,exit:true,t:1}))}
-function addPortal(x,y,b){if(PORTALS.some(p=>!p.exit&&dist(p.x,p.y,x,y)<2))return;PORTALS.push({x,y:y+.4,b,t:90,exit:false});say('🌀 '+T('Открылся портал: ','Відкрився портал: ','A portal opened: ')+TN(DNAME[b-1]),4)}
+function addPortal(x,y,b){if(PORTALS.some(p=>!p.exit&&dist(p.x,p.y,x,y)<2))return;PORTALS.push({x,y:y+.4,b,t:90,exit:false});snd('loot');say('🌀 '+T('Открылся портал: ','Відкрився портал: ','A portal opened: ')+TN(DNAME[b-1]),4)}
 function inArena(){for(let a=0;a<4;a++){const [cx_,cy_]=ARENA[a];if(Math.abs(P.x-cx_-.5)<9&&Math.abs(P.y-cy_-.5)<9)return a}return -1}
 function enterPortal(p){snd('abil');burst(P.x,P.y,'#c08cff',30,5);
  if(p.exit){const r=SAVE.dret||spawnPoint();P.x=r.x;P.y=r.y;SAVE.dret=null;DG.a=-1;enemies=enemies.filter(e=>dist(e.x,e.y,P.x,P.y)<42);eshots.length=0;say('🌍 '+T('Ты вернулся в королевство','Ти повернувся в королівство','Back in the realm'),2.5);return}
