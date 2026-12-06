@@ -6701,7 +6701,7 @@ setInterval(draw,400);
 // internal: world prototype (dev only, hidden behind the owner panel)
 (function(){
 'use strict';
-window.__OWSTAGE=['R1','R2','R3','R4','R5','R6'];
+window.__OWSTAGE=['R1','R2','R3','R4','R5','R6','R7'];
 const OW_PUBLIC=false;
 const OW_RELEASE=Date.UTC(2026,11,6,13,0,0); // Sunday 6 Dec, 15:00 Kyiv
 function owPublic(){return OW_PUBLIC||Date.now()>=OW_RELEASE||!!window.__owForcePub}              // stays false until the realm is finished
@@ -8427,7 +8427,7 @@ function drawMenus(){
    :[['WASD',T('ходить','ходити','move')],[T('ЛКМ','ЛКМ','LMB'),T('бить / стрелять (прицел — мышь)','бити / стріляти (приціл — миша)','attack (aim with the mouse)')],['E '+T('(держать)','(тримати)','(hold)'),T('добывать дерево, камень, руду рядом','добувати дерево, камінь, руду поруч','gather a tree, rock or ore nearby')],['Q',T('режим стройки: ЛКМ — сломать, ПКМ — поставить','режим будівництва: ЛКМ — зламати, ПКМ — поставити','build mode: LMB breaks, RMB places')],['B',T('постройки и крафт (кирки, оружие, броня — у верстака)','будівлі й крафт (кирки, зброя, броня — біля верстака)','buildings & craft (pickaxes, weapons, armor at a workbench)')],[T('Пробел · F · V','Пробіл · F · V','Space · F · V'),T('способность, зелье здоровья, зелье маны','здібність, зілля здоров’я, зілля мани','ability, health potion, mana potion')],['T · M · Enter',T('команда, карта, чат','команда, мапа, чат','team, map, chat')]];
   let yy=y+52*DPR;const fs=Math.min(13*DPR,(hh-120*DPR)/(L.length+4)/1.25);
   for(const [k,v] of L){tx(k,x+16*DPR,yy,fs,'#ffd27a');tx(v,x+16*DPR+w*.27,yy,fs,'#e8e8f0');yy+=fs*1.45}
-  yy+=fs*.4;for(const s of [T('🚩 Флаг — приват: внутри строишь только ты и команда','🚩 Прапор — приват: усередині будуєш лише ти й команда','🚩 Flag = claim: only you and your team build inside'),T('🛏 Кровать — точка возрождения','🛏 Ліжко — точка відродження','🛏 Bed = respawn point'),T('⚔ Ударили — 15 с боя. Выйдешь в это время — умрёшь, ресурсы упадут на землю','⚔ Вдарили — 15 с бою. Вийдеш у цей час — загинеш, ресурси впадуть на землю','⚔ Got hit = 15 s in combat. Leave then and you die, your resources drop')]){tx(s,x+16*DPR,yy,fs*.92,'#b9e6ff');yy+=fs*1.35}
+  yy+=fs*.4;for(const s of [T('🚩 Флаг — приват: строишь ты, команда и друзья (G — доступ, откат)','🚩 Прапор — приват: будуєш ти, команда й друзі (G — доступ, відкат)','🚩 Flag = claim: you, your team and friends build there (G — access, rollback)'),T('🌀 Герой оставляет портал в подземелье — встань в него','🌀 Герой лишає портал у підземелля — стань у нього','🌀 A hero leaves a portal to a dungeon — step into it'),T('⚡ Победите героев Земель богов — проснётся Аватар GPT','⚡ Переможіть героїв Земель богів — прокинеться Аватар GPT','⚡ Beat the Godlands heroes and the GPT Avatar wakes up'),T('💬 Сообщение с ! — только команде · ночью ставь факелы и фонари','💬 Повідомлення з ! — лише команді · вночі став смолоскипи й ліхтарі','💬 Start a message with ! for team only · light torches and lamps at night'),T('🛏 Кровать — точка возрождения','🛏 Ліжко — точка відродження','🛏 Bed = respawn point'),T('⚔ Ударили — 15 с боя. Выйдешь в это время — умрёшь, ресурсы упадут на землю','⚔ Вдарили — 15 с бою. Вийдеш у цей час — загинеш, ресурси впадуть на землю','⚔ Got hit = 15 s in combat. Leave then and you die, your resources drop')]){tx(s,x+16*DPR,yy,fs*.92,'#b9e6ff');yy+=fs*1.35}
   const bw=150*DPR,bh=30*DPR,bx=x+w/2-bw/2,by=y+hh-bh-12*DPR;rr(bx,by,bw,bh,'#2f6a3a','#000');tx(T('Понятно','Зрозуміло','Got it'),bx+bw/2,by+bh*.68,14*DPR,'#fff','center');btn(bx,by,bw,bh,()=>{menu=null});return}
  if(menu==='build'){
   const w=Math.min(VW*.94,640*DPR),hh=Math.min(VH*.9,420*DPR);const {x,y}=menuBox('🏗 '+T('Стройка и крафт','Будівництво й крафт','Build & craft'),w,hh);
@@ -8761,6 +8761,14 @@ const QL={low:false,acc:0,n:0,t:0,forced:null};
 function lowFx(){return QL.forced!=null?QL.forced:QL.low}
 function perfTick(ms){if(QL.forced!=null)return;QL.acc+=ms;QL.n++;QL.t+=ms;if(QL.t<3000)return;const avg=QL.acc/QL.n;QL.acc=QL.n=QL.t=0;
  if(!QL.low&&avg>26){QL.low=true;resize()}else if(QL.low&&avg<11&&!isTouch){QL.low=false;resize()}}
+/* ================= R7: one-time tips as new things show up ================= */
+let tipT=2;
+function tipsTick(dt){tipT-=dt;if(tipT>0||menu||toastT>0)return;tipT=1.5;SAVE.tips=SAVE.tips||{};const t=SAVE.tips;
+ const tip=(k,s)=>{if(t[k])return false;t[k]=1;say(s,5);return true};
+ if(darkness()>.5&&tip('n','🌙 '+T('Ночь. Враги видны по горящим глазам — факелы и фонари освещают дом','Ніч. Ворогів видно по очах — смолоскипи й ліхтарі освітлюють дім','Night. Enemies show their glowing eyes — torches and lamps light your home')))return;
+ if(PORTALS.some(p=>!p.exit&&dist(p.x,p.y,P.x,P.y)<9)&&tip('p','🌀 '+T('Портал в подземелье! Встань в него на секунду — внутри босс и награда','Портал у підземелля! Стань у нього на секунду — всередині бос і нагорода','A dungeon portal! Stand in it for a second — a boss and loot wait inside')))return;
+ if([...others.values()].some(o=>dist(o.x,o.y,P.x,P.y)<14)&&tip('o','👥 '+T('Рядом игрок. Враги общие, опыт делится. T — позвать в команду','Поруч гравець. Вороги спільні, досвід ділиться. T — покликати в команду','A player nearby. Enemies are shared, XP is split. T — invite to your team')))return;
+ if(SAVE.lv>=12&&tip('g','⚡ '+T('Победите обоих героев Земель богов — проснётся Аватар GPT','Переможіть обох героїв Земель богів — прокинеться Аватар GPT','Beat both Godlands heroes to wake the GPT Avatar')))return}
 /* ================= main loop ================= */
 function owUpdate(dt){
  timeNow+=dt;if(toastT>0)toastT-=dt;if(levelFx>0)levelFx-=dt;if(P.hitT>0)P.hitT-=dt;if(P.abT>0)P.abT-=dt;
@@ -8814,7 +8822,7 @@ function owUpdate(dt){
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.t-=dt;if(p.t<=0)parts.splice(i,1)}
  for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.y-=dt*1.2;f.t-=dt;if(f.t<=0)floats.splice(i,1)}
  reveal();
- dfxTick(dt);FDT=dt;cropTick(dt);portalTick(dt);evTick(dt);
+ dfxTick(dt);FDT=dt;cropTick(dt);portalTick(dt);evTick(dt);tipsTick(dt);
  camX=Math.round(P.x*TSD-VW/2);camY=Math.round((P.y-.4)*TSD-VH/2);if(shakeT>0){const k=shakeA*Math.min(1,shakeT*6)*AP*3;camX+=Math.round((R()-.5)*k);camY+=Math.round((R()-.5)*k)}
  saveT-=dt;if(saveT<=0){saveT=10;saveNow();saveEdits()}
  netTick(dt)}
