@@ -8710,7 +8710,7 @@ function evTick(dt){evT-=dt;if(evT>0)return;evT=1;const now=Date.now();
  if(allDead&&(!EV||now>EV.u+60000)){EV={s:now,u:now+600000};if(NET.r)nset('ev',EV);evAnnounce()}
  if(evActive()&&SH.role==='host'&&dist(P.x,P.y,AVX,AVY)<30){const id='AV'+EV.s;if(!enemies.some(e=>e.id===id)&&!SH.awarded.has(id)){const e=makeEnemy('avatar',AVX,AVY);e.id=id;enemies.push(e);burst(AVX,AVY,'#6ff0e0',60,8)}}}
 function evArrow(){if(!evActive())return;const left=Math.max(0,Math.ceil((EV.u-Date.now())/1000));const X=sx(AVX),Y=sy(AVY);
- const s='⚡ '+T('Аватар GPT','Аватар GPT','GPT Avatar')+' · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tx(s,VW/2,(PHONE?VH*.26:98*DPR),13*DPR,'#ffd257','center');
+ const s='⚡ '+T('Аватар GPT ждёт в Землях богов','Аватар GPT чекає в Землях богів','The GPT Avatar waits in the Godlands')+' · ⏳'+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tx(s,VW/2,(PHONE?VH*.26:98*DPR),13*DPR,'#ffd257','center');
  if(X>0&&Y>0&&X<VW&&Y<VH)return;const a=Math.atan2(Y-VH/2,X-VW/2);const ax=VW/2+Math.cos(a)*(VW/2-50*DPR),ay=VH/2+Math.sin(a)*(VH/2-50*DPR);
  cx.save();cx.translate(ax,ay);cx.fillStyle='rgba(30,24,0,.8)';cx.beginPath();cx.arc(0,0,16*DPR,0,6.283);cx.fill();cx.strokeStyle='#ffd257';cx.lineWidth=2*DPR;cx.stroke();
  cx.rotate(a);cx.fillStyle='#ffd257';cx.beginPath();cx.moveTo(24*DPR,0);cx.lineTo(16*DPR,-7*DPR);cx.lineTo(16*DPR,7*DPR);cx.fill();cx.restore();tx('⚡',ax,ay+5*DPR,14*DPR,'#ffd257','center')}
@@ -8734,7 +8734,7 @@ function drawPortal(p){const X=sx(p.x),Y=sy(p.y),r=TSD*.55;const t=timeNow;cx.sa
  for(let k=0;k<3;k++){cx.strokeStyle=k%2?col[1]:col[0];cx.lineWidth=AP*2;cx.beginPath();cx.ellipse(X,Y-r*.9,r*(1-k*.25),r*1.3*(1-k*.25),0,t*3+k,t*3+k+4.5);cx.stroke()}
  cx.fillStyle=col[1];cx.globalAlpha=.55;cx.beginPath();cx.ellipse(X,Y-r*.9,r*.5,r*.7,0,0,6.283);cx.fill();cx.globalAlpha=1;
  if(R()<.3)parts.push({x:p.x+(R()-.5)*.8,y:p.y-.9+(R()-.5)*.8,vx:0,vy:-.8,t:.5,c:col[0],s:1});
- cx.textAlign='center';cx.font='bold '+Math.round(KP*3.4)+'px "Courier New",monospace';const lab=p.exit?'🌍 '+T('Выход','Вихід','Exit'):'🌀 '+TN(DNAME[p.b-1])+' · '+Math.ceil(p.t);
+ cx.textAlign='center';cx.font='bold '+Math.round(KP*3.4)+'px "Courier New",monospace';const lab=p.exit?'🌍 '+T('Выход','Вихід','Exit'):'🌀 '+TN(DNAME[p.b-1])+' · ⏳'+Math.ceil(p.t)+T('с','с','s');
  cx.fillStyle='#000';cx.fillText(lab,X+1,Y-r*2.4+1);cx.fillStyle=col[0];cx.fillText(lab,X,Y-r*2.4);
  if(p.h>0){cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(X-r,Y+AP*2,r*2,AP*2);cx.fillStyle=col[0];cx.fillRect(X-r,Y+AP*2,r*2*p.h/.7,AP*2)}cx.restore()}
 initPortals();
@@ -8769,6 +8769,14 @@ function tipsTick(dt){tipT-=dt;if(tipT>0||menu||toastT>0)return;tipT=1.5;SAVE.ti
  if(PORTALS.some(p=>!p.exit&&dist(p.x,p.y,P.x,P.y)<9)&&tip('p','🌀 '+T('Портал в подземелье! Встань в него на секунду — внутри босс и награда','Портал у підземелля! Стань у нього на секунду — всередині бос і нагорода','A dungeon portal! Stand in it for a second — a boss and loot wait inside')))return;
  if([...others.values()].some(o=>dist(o.x,o.y,P.x,P.y)<14)&&tip('o','👥 '+T('Рядом игрок. Враги общие, опыт делится. T — позвать в команду','Поруч гравець. Вороги спільні, досвід ділиться. T — покликати в команду','A player nearby. Enemies are shared, XP is split. T — invite to your team')))return;
  if(SAVE.lv>=12&&tip('g','⚡ '+T('Победите обоих героев Земель богов — проснётся Аватар GPT','Переможіть обох героїв Земель богів — прокинеться Аватар GPT','Beat both Godlands heroes to wake the GPT Avatar')))return}
+/* ---- R2: quiet ambience — surf by the sea, crickets at night, wind in the highlands ---- */
+let ambT=3;
+function ambTick(dt){ambT-=dt;if(ambT>0)return;ambT=3.5+R()*3;try{if(typeof AC==='undefined'||!AC||AC.state!=='running'||!SV.settings||SV.settings.sound===false||typeof noise!=='function')return;
+ const px=P.x|0,py=P.y|0;let water=false;for(let y=py-4;y<=py+4&&!water;y+=2)for(let x=px-4;x<=px+4;x+=2){if(x>=0&&y>=0&&x<MW&&y<MH&&M.bio[y*MW+x]===0&&!M.fl[y*MW+x]){water=true;break}}
+ const z=M.zone[py*MW+px];
+ if(water)noise(1.4,.035,500);
+ else if(darkness()>.5&&(z===2||z===3)){for(let k=0;k<3;k++)tone(4200+R()*400,.04,'sine',.012,0,k*.09)}
+ else if(z===4&&R()<.5)noise(1.8,.025,320)}catch(e){}}
 /* ================= main loop ================= */
 function owUpdate(dt){
  timeNow+=dt;if(toastT>0)toastT-=dt;if(levelFx>0)levelFx-=dt;if(P.hitT>0)P.hitT-=dt;if(P.abT>0)P.abT-=dt;
@@ -8825,7 +8833,7 @@ function owUpdate(dt){
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.t-=dt;if(p.t<=0)parts.splice(i,1)}
  for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.y-=dt*1.2;f.t-=dt;if(f.t<=0)floats.splice(i,1)}
  reveal();
- dfxTick(dt);FDT=dt;cropTick(dt);portalTick(dt);evTick(dt);tipsTick(dt);
+ dfxTick(dt);FDT=dt;cropTick(dt);portalTick(dt);evTick(dt);tipsTick(dt);ambTick(dt);
  camX=Math.round(P.x*TSD-VW/2);camY=Math.round((P.y-.4)*TSD-VH/2);if(shakeT>0){const k=shakeA*Math.min(1,shakeT*6)*AP*3;camX+=Math.round((R()-.5)*k);camY+=Math.round((R()-.5)*k)}
  saveT-=dt;if(saveT<=0){saveT=10;saveNow();saveEdits()}
  netTick(dt)}
