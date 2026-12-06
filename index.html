@@ -7264,6 +7264,7 @@ function deathBurst(e){const fr=e.fr;const img=fr[0];if(!fr.pts)fr.pts=pixPoints
  for(let n=0;n<max;n+=step){const p=fr.pts[n];const ox=(p[0]-w/2)*u,oy=(p[1]-h)*u;const a=Math.atan2(oy+h*u*.5,ox)||R()*6.283,s=(e.hero?3.4:2.4)*(.4+R());
   dfx.push({x:e.x+ox,y:e.y,z:-oy,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.5,vz:2+R()*4,c:p[2],t:.9+R()*.7,s:u*step})}
  hitFx.push({x:e.x,y:e.y-h*u*.5,t:.35,r:e.hero?2.6:1.3,c:'#fff'})}
+function pixExplode(img,x,y,sc){if(!img||!img.width)return;const pts=pixPoints(img);const u=sc/TP,w=img.width,h=img.height;for(const p of pts){const ox=(p[0]-w/2)*u,oy=(p[1]-h)*u;const a=Math.atan2(oy+h*u*.5,ox)||R()*6.283,s=2.6*(.4+R());dfx.push({x:x+ox,y,z:-oy,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.5,vz:2+R()*4,c:p[2],t:1.2+R()*.8,s:u})}}
 function dfxTick(dt){for(let i=dfx.length-1;i>=0;i--){const p=dfx[i];p.t-=dt;if(p.t<=0){dfx.splice(i,1);continue}
  p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.93;p.vy*=.93;if(p.z>0||p.vz>0){p.z+=p.vz*dt;p.vz-=14*dt;if(p.z<0){p.z=0;p.vz=-p.vz*.3;if(p.vz<.6)p.vz=0}}}
  for(let i=hitFx.length-1;i>=0;i--){hitFx[i].t-=dt;if(hitFx[i].t<=0)hitFx.splice(i,1)}
@@ -7824,7 +7825,7 @@ function hurtPlayer(dmg,src){
  try{if(window.HAP)HAP('hurt')}catch(e){}
  if(P.hp<=0)die(src)}
 function die(src){
- P.dead=3;P.hp=0;SAVE.deaths++;snd('die');shake(1,.4);P.ctag=0;SAVE.tag=null;burst(P.x,P.y,'#e8743b',40,6);
+ P.dead=3;P.hp=0;SAVE.deaths++;snd('die');shake(1,.4);try{pixExplode(claudeSpr(SAVE.eq.ar?ARK[SAVE.eq.ar.t]:'none',0),P.x,P.y,1)}catch(e){}P.ctag=0;SAVE.tag=null;burst(P.x,P.y,'#e8743b',40,6);
  // everything carried (not equipped) stays in a grave bag for 5 minutes
  const items=SAVE.inv.filter(Boolean);SAVE.inv=[null,null,null,null,null,null,null,null];
  if(items.length)dropBag(P.x,P.y,items,myId());
