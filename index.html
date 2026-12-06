@@ -7399,7 +7399,7 @@ function genRealm(seed){
   clearAround(m,x,y,4);m.heroes.push({b,x,y,k:b-1,dead:0})}}
  clearAround(m,c,c,5);
  // dungeon arenas out in the corner seas: stone floor, a wall ring, no wild spawns
- for(const [ax,ay] of [[20,20],[236,20],[20,236],[236,236]])for(let y=ay-9;y<=ay+9;y++)for(let x=ax-9;x<=ax+9;x++){const i=y*MW+x;const edge=Math.max(Math.abs(x-ax),Math.abs(y-ay))===9;m.bio[i]=edge?10:9;m.zone[i]=0;m.deco[i]=(Math.abs(x-ax)===7&&Math.abs(y-ay)===7)?DI.torch:0;m.fl[i]=0}
+ for(const [ax,ay] of [[20,20],[236,20],[20,236],[236,236]])for(let y=ay-9;y<=ay+9;y++)for(let x=ax-9;x<=ax+9;x++){const i=y*MW+x;const edge=Math.max(Math.abs(x-ax),Math.abs(y-ay))===9;m.bio[i]=edge?10:9;m.zone[i]=0;m.deco[i]=edge?DI.swall:(Math.abs(x-ax)===7&&Math.abs(y-ay)===7)?DI.torch:0;m.fl[i]=0}
  return m}
 function clearAround(m,x,y,r){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<0||yy<0||xx>=m.w||yy>=m.h)continue;const i=yy*m.w+xx;if(SOLID[DK[m.deco[i]]])m.deco[i]=0}}
 function solidAt(m,x,y){if(x<0||y<0||x>=m.w||y>=m.h)return true;const i=(y|0)*m.w+(x|0);if(m.bio[i]===0&&!m.fl[i]||m.bio[i]===10)return true;const k=DK[m.deco[i]];if(k==='door'||k==='gate')return !canUse(x|0,y|0);return !!SOLID[k]}
@@ -7810,8 +7810,8 @@ function enemyTick(e,dt){
 function killEnemy(e){if(e.remote)SH.awarded.add(e.id);else shKilled(e);
  const d=e.d;const xp=d.xp;deathBurst(e);burst(e.x,e.y,d.pal[1],e.hero?30:6,e.hero?7:4);snd(e.hero?'hero':'kill');if(e.hero)shake(1.2,.6);
  gainXP(xp);SAVE.kills++;
- const tr=(d.b||1)-1;const loot=rollLoot(tr+(d.boss?1:0),!!e.hero||!!d.boss);if(/^dg\d$/.test(e.key)){loot.push({k:'hp'},{k:R()<.5?'hp':'mp'});say('🏆 '+T('Подземелье пройдено! Выход — зелёный портал','Підземелля пройдено! Вихід — зелений портал','Dungeon cleared! The green portal leads out'),5)}if(e.key==='avatar'){loot.push({k:'sp',s:STK[(R()*6)|0]},{k:'sp',s:STK[(R()*6)|0]});if(EV){EV.k=1;EV.u=Date.now();if(NET.r)nset('ev',EV)}shake(1.5,.8);say('🏆 '+T('Аватар GPT повержен!','Аватар GPT переможено!','The GPT Avatar has fallen!'),5)}if(loot.length)dropBag(e.x,e.y,loot,null);
- if(e.hero){e.hero.dead=timeNow+240;addPortal(e.x,e.y,e.hero.b);say('🏆 '+e.n+T(' повержен!',' переможено!',' defeated!'),4);netHero(e.hero)}
+ const tr=(d.b||1)-1;const loot=rollLoot(tr+(d.boss?1:0),!!e.hero||!!d.boss);if(/^dg\d$/.test(e.key)){SAVE.dgDone=(SAVE.dgDone|0)+1;loot.push({k:'hp'},{k:R()<.5?'hp':'mp'});say('🏆 '+T('Подземелье пройдено! Выход — зелёный портал','Підземелля пройдено! Вихід — зелений портал','Dungeon cleared! The green portal leads out'),5)}if(e.key==='avatar'){loot.push({k:'sp',s:STK[(R()*6)|0]},{k:'sp',s:STK[(R()*6)|0]});if(EV){EV.k=1;EV.u=Date.now();if(NET.r)nset('ev',EV)}shake(1.5,.8);say('🏆 '+T('Аватар GPT повержен!','Аватар GPT переможено!','The GPT Avatar has fallen!'),5)}if(loot.length)dropBag(e.x,e.y,loot,null);
+ if(e.hero){e.hero.dead=timeNow+240;addPortal(e.x,e.y,e.hero.b);SAVE.heroK=(SAVE.heroK|0)+1;say('🏆 '+e.n+T(' повержен!',' переможено!',' defeated!'),4);netHero(e.hero)}
  enemies.splice(enemies.indexOf(e),1)}
 function gainXP(n){if(SAVE.lv>=20){return}SAVE.xp+=n;float(P.x,P.y-1.2,'+'+n+' XP','#c78cff');
  while(SAVE.lv<20&&SAVE.xp>=xpNeed(SAVE.lv)){SAVE.xp-=xpNeed(SAVE.lv);SAVE.lv++;P.hp=stat('hp');P.mp=stat('mp');levelFx=2;burst(P.x,P.y,'#c78cff',40,6);snd('lvl');say('⬆ '+T('Уровень ','Рівень ','Level ')+SAVE.lv+'!',3)}
@@ -7847,7 +7847,7 @@ function mineTick(dt,hold,tgt){
  const t=tgt||targetTile();if(!inReach(t.x,t.y)){mining=null;return}
  const i=t.y*MW+t.x;const k=DK[M.deco[i]];const fl=M.fl[i];
  if(!k&&!fl){mining=null;return}
- if(!canEdit(t.x,t.y)){if(!mining||mining.warn!==i)say(dist(t.x+.5,t.y+.5,M.spawn.x,M.spawn.y)<SPAWN_SAFE?T('У точки появления строить нельзя','Біля точки появи будувати не можна','No building at the spawn'):'🔒 '+T('Это чужой приват','Це чужий приват','This land is claimed'));mining={warn:i};return}
+ if(!canEdit(t.x,t.y)){if(!mining||mining.warn!==i)say(M.bio[i]>=9?T('Стены подземелья не сломать','Стіни підземелля не зламати','Dungeon walls can’t be broken'):dist(t.x+.5,t.y+.5,M.spawn.x,M.spawn.y)<SPAWN_SAFE?T('У точки появления строить нельзя','Біля точки появи будувати не можна','No building at the spawn'):'🔒 '+T('Это чужой приват','Це чужий приват','This land is claimed'));mining={warn:i};return}
  const mm=k?MINE[k]:{h:.6,d:fl===1?{wood:1}:{stone:1}};
  if(!mm){if(!mining||mining.warn!==i)say(T('Это не сломать','Це не зламати','Unbreakable'));mining={warn:i};return}
  if((mm.need|0)>SAVE.pick){if(!mining||mining.warn!==i)say(T('Нужна кирка получше: ','Потрібна краща кирка: ','Needs a better pickaxe: ')+TN(PICKN[mm.need]));mining={warn:i};return}
@@ -7930,7 +7930,10 @@ const QUESTS=[
  {id:'flag',n:1,v:()=>SAVE.built&&SAVE.built.flag?1:0,t:()=>T('Поставь «Флаг привата» — земля 11×11 вокруг станет твоей','Постав «Прапор привату» — земля 11×11 навколо стане твоєю','Place a claim flag — the 11×11 land around it becomes yours')},
  {id:'bed',n:1,v:()=>SAVE.built&&SAVE.built.bed?1:0,t:()=>T('Поставь кровать — здесь будешь возрождаться','Постав ліжко — тут відроджуватимешся','Place a bed — you will respawn there')},
  {id:'team',n:1,skip:1,v:()=>SAVE.team?1:0,t:()=>T('Позови друга: ','Поклич друга: ','Invite a friend: ')+(isTouch?'👥':'T')+T(' → «Пригласить» у его ника',' → «Запросити» біля його ніка',' → Invite next to their name')},
- {id:'iron',n:1,v:()=>SAVE.pick>=2?1:0,t:()=>T('Железо (камни с белыми пятнами) → железная кирка. Дальше — оружие и броня у верстака','Залізо (камені з білими плямами) → залізна кирка. Далі — зброя й броня біля верстака','Iron (white-spotted rocks) → iron pickaxe. Then weapons & armor at the workbench')}];
+ {id:'iron',n:1,v:()=>SAVE.pick>=2?1:0,t:()=>T('Железо (камни с белыми пятнами) → железная кирка. Дальше — оружие и броня у верстака','Залізо (камені з білими плямами) → залізна кирка. Далі — зброя й броня біля верстака','Iron (white-spotted rocks) → iron pickaxe. Then weapons & armor at the workbench')},
+ {id:'crop',n:1,v:()=>SAVE.built&&SAVE.built.crop0?1:0,t:()=>T('Посади грядку: нужна ягода с куста → ','Посади грядку: потрібна ягода з куща → ','Plant a garden bed: you need a berry → ')+(isTouch?'🏗':'B')+T(' → «Полезное» → «Грядка». Через пару минут — урожай',' → «Корисне» → «Грядка». За пару хвилин — урожай',' → Useful → Garden Bed. A harvest in a couple of minutes')},
+ {id:'hero',n:1,v:()=>SAVE.heroK|0,t:()=>T('Победи героя зоны — иди по фиолетовой стрелке','Перемож героя зони — йди за фіолетовою стрілкою','Defeat a zone hero — follow the purple arrow')},
+ {id:'dung',n:1,v:()=>SAVE.dgDone|0,t:()=>T('Встань в портал, который оставит герой, и победи Тень в подземелье','Стань у портал, який лишить герой, і перемож Тінь у підземеллі','Step into the portal a hero leaves and beat the Shadow in the dungeon')}];
 function questNow(){SAVE.q=SAVE.q|0;while(SAVE.q<QUESTS.length&&QUESTS[SAVE.q].v()>=QUESTS[SAVE.q].n){questDone()}return SAVE.q<QUESTS.length?QUESTS[SAVE.q]:null}
 function questDone(){const i=SAVE.q|0;SAVE.q=i+1;if(SAVE.lv<20)gainXP(20+i*15);SAVE.hpP=(SAVE.hpP|0)+1;say('✅ '+T('Задание выполнено! +1 зелье','Завдання виконано! +1 зілля','Quest done! +1 potion'),2.5);saveNow()}
 function questSkip(){SAVE.q=(SAVE.q|0)+1;saveNow()}
@@ -8346,7 +8349,7 @@ function drawProximity(x,y,w,h){
  chestsOpen=null;
  // people nearby
  const near=[...others].filter(([,o])=>dist(o.x,o.y,P.x,P.y)<14&&!o.d.dd).slice(0,6);
- tx(TN(BIO[M.zone[(P.y|0)*MW+(P.x|0)]]?.n||BIO[1].n)+' · '+(others.size+1)+' '+T('онлайн','онлайн','online'),x+6*U,yy,12*U,'#b9b9c8');yy+=18*U;
+ tx((inArena()>=0?TN(DNAME[(DG.b||1)-1]):TN(BIO[M.zone[(P.y|0)*MW+(P.x|0)]]?.n||BIO[1].n))+' · '+(others.size+1)+' '+T('онлайн','онлайн','online'),x+6*U,yy,12*U,'#b9b9c8');yy+=18*U;
  for(const [id,o] of near){const team=isMate(id);tx(String(o.d.n).slice(0,14)+' ·'+(o.d.lv|0),x+6*U,yy,12*U,team?'#7dff9a':'#fff');
   if(!team&&(teamMates().length<3)){const bw=58*U;rr(x+w-bw-4*U,yy-12*U,bw,16*U,'#3d4a6a','#000');tx(T('Позвать','Покликати','Invite'),x+w-bw/2-4*U,yy,11*U,'#fff','center');btn(x+w-bw-4*U,yy-12*U,bw,16*U,()=>teamInvite(id,o))}
   yy+=19*U;if(yy>y+h-4*U)break}
@@ -8632,7 +8635,7 @@ function shKills(v){if(!v)return;const now=Date.now();
   if(SH.awarded.has(id))continue;SH.awarded.add(id);
   const hero=String(ev.k).startsWith('hero');const d=hero?HERO[+String(ev.k).slice(4)]:EN[ev.k];if(!d||P.dead||dist(ev.x,ev.y,P.x,P.y)>14)continue;
   if(hero)addPortal(ev.x,ev.y,d.b||1);const hit=SH.hit.has(id);const team=!!SAVE.team;gainXP(Math.round(d.xp*(hit||team?1:.5)));if(!hit&&team)float(P.x,P.y-1.7,'🤝','#7dff9a');
-  if(hit){SAVE.kills++;const loot=rollLoot((d.b||1)-1,hero);if(loot.length)dropBag(ev.x,ev.y,loot,null)}}
+  if(hit){SAVE.kills++;if(hero)SAVE.heroK=(SAVE.heroK|0)+1;if(/^dg\d$/.test(ev.k))SAVE.dgDone=(SAVE.dgDone|0)+1;const loot=rollLoot((d.b||1)-1,hero);if(loot.length)dropBag(ev.x,ev.y,loot,null)}}
  if(SH.seenK.size>600)SH.seenK=new Set([...SH.seenK].slice(-300));if(SH.awarded.size>600)SH.awarded=new Set([...SH.awarded].slice(-300));if(SH.hit.size>600)SH.hit=new Set([...SH.hit].slice(-300))}
 function shDmg(e,d){if(!e.remote||!(d>0))return;SH.pend.set(e.id,(SH.pend.get(e.id)||0)+d);SH.hit.add(e.id)}
 function shHostDamage(v){if(!v)return;for(const k in v){const m=v[k];nset('md/'+NET.id+'/'+k,null);if(!m||!m.h||Date.now()-(m.t||0)>5000||SH.role!=='host')continue;
