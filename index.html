@@ -6701,7 +6701,7 @@ setInterval(draw,400);
 // internal: world prototype (dev only, hidden behind the owner panel)
 (function(){
 'use strict';
-window.__OWSTAGE=['R1','R2','R3','R4','R5'];
+window.__OWSTAGE=['R1','R2','R3','R4','R5','R6'];
 const OW_PUBLIC=false;
 const OW_RELEASE=Date.UTC(2026,11,6,13,0,0); // Sunday 6 Dec, 15:00 Kyiv
 function owPublic(){return OW_PUBLIC||Date.now()>=OW_RELEASE||!!window.__owForcePub}              // stays false until the realm is finished
@@ -7260,7 +7260,7 @@ function sprScale(e){return e.hero?2:e.key==='avatar'?2.6:e.d.boss?2:e.d.sz>=11?
 /* pixel death: the sprite bursts into its own pixels, which fall and fade */
 let dfx=[];
 function deathBurst(e){const fr=e.fr;const img=fr[0];if(!fr.pts)fr.pts=pixPoints(img);const sc=sprScale(e),u=sc/TP;const w=img.width,h=img.height;
- const max=dfx.length>1600?0:fr.pts.length;const step=fr.pts.length>500?2:1;
+ const max=dfx.length>1600?0:fr.pts.length;const step=lowFx()?3:fr.pts.length>500?2:1;
  for(let n=0;n<max;n+=step){const p=fr.pts[n];const ox=(p[0]-w/2)*u,oy=(p[1]-h)*u;const a=Math.atan2(oy+h*u*.5,ox)||R()*6.283,s=(e.hero?3.4:2.4)*(.4+R());
   dfx.push({x:e.x+ox,y:e.y,z:-oy,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.5,vz:2+R()*4,c:p[2],t:.9+R()*.7,s:u*step})}
  hitFx.push({x:e.x,y:e.y-h*u*.5,t:.35,r:e.hero?2.6:1.3,c:'#fff'})}
@@ -7307,7 +7307,7 @@ const DAYLEN=900; // seconds per full day, shared by everyone (clock time)
 function darkness(){if(window.__owNight!=null)return window.__owNight;const p=((Date.now()/1000)%DAYLEN)/DAYLEN;
  const s=(a,b,v)=>clamp((v-a)/(b-a),0,1);return p<.6?0:p<.68?s(.6,.68,p):p<.93?1:1-s(.93,1,p)}
 let LC=null,LX=null;
-function drawNight(lights){const dk=darkness();if(dk<.02)return;const q=4;const w=Math.ceil(VW/q),h=Math.ceil(VH/q);
+function drawNight(lights){const dk=darkness();if(dk<.02)return;const q=lowFx()?6:4;const w=Math.ceil(VW/q),h=Math.ceil(VH/q);
  if(!LC||LC.width!==w||LC.height!==h){[LC,LX]=mkCanvas(w,h);LX.imageSmoothingEnabled=true}
  LX.globalCompositeOperation='source-over';LX.fillStyle='rgb(6,10,34)';LX.fillRect(0,0,w,h);LX.globalCompositeOperation='destination-out';
  for(const l of lights){const X=sx(l.x)/q,Y=sy(l.y)/q,r=l.r*TSD/q;if(X<-r||Y<-r||X>w+r||Y>h+r)continue;const g=LX.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,'rgba(0,0,0,'+(l.a||1)+')');g.addColorStop(.55,'rgba(0,0,0,'+((l.a||1)*.7)+')');g.addColorStop(1,'rgba(0,0,0,0)');LX.fillStyle=g;LX.fillRect(X-r,Y-r,r*2,r*2)}
@@ -7728,7 +7728,7 @@ function takeFromBag(b,j){const it=b.items[j];if(!it)return;snd('pick');
  b.items.splice(j,1);if(!b.items.length)bags.splice(bags.indexOf(b),1)}
 
 /* ---------- effects ---------- */
-function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=R()*6.283,s=(sp||3)*(.4+R());parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.35+R()*.4,c:col,s:R()<.3?2:1})}}
+function burst(x,y,col,n,sp){if(lowFx())n=Math.ceil(n/2);for(let i=0;i<n;i++){const a=R()*6.283,s=(sp||3)*(.4+R());parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.35+R()*.4,c:col,s:R()<.3?2:1})}}
 function float(x,y,s,c){floats.push({x,y,s,c,t:1})}
 
 /* ---------- shooting ---------- */
@@ -7969,6 +7969,7 @@ function netStart(){
  nsub('md/'+id,shHostDamage);
  nsub('ev',v=>{if(v&&v.s){const was=EV&&EV.s===v.s;EV=v;if(!was&&!v.k&&Date.now()<v.u)evAnnounce()}});
  try{if(r.onDisconnect)r.onDisconnect(r.ref(ROOT+'p/'+id)).remove()}catch(e){}
+ cloudCheck();
  netSend(true)}
 function netStop(){
  if(!NET.r)return;for(const u of NET.un)try{u&&u()}catch(e){}for(const u of NET.subs.values())try{u&&u()}catch(e){}
@@ -7993,7 +7994,7 @@ function subChunks(){
 function subChest(i){const k='ch'+i;if(!NET.r||NET.subs.has(k))return;NET.subs.set(k,nsub('ch/'+i,v=>{if(v){try{const a=JSON.parse(v);if(Array.isArray(a))chests.set(i,a)}catch(e){}}}))}
 function netTick(dt){
  if(!NET.r){NET.retry-=dt;if(NET.retry<=0){NET.retry=5;netStart()}return}
- subChunks();shTick(dt);NET.sendT-=dt;NET.beatT-=dt;if(NET.shotT>0)NET.shotT-=dt;
+ subChunks();shTick(dt);cloudTick(dt);NET.sendT-=dt;NET.beatT-=dt;if(NET.shotT>0)NET.shotT-=dt;
  if(NET.sendT<=0){NET.sendT=.11;netSend(NET.beatT<=0);if(NET.beatT<=0)NET.beatT=3}
  for(const [id,o] of others){const k=1-Math.pow(.0004,dt);const dx=o.d.x-o.x,dy=o.d.y-o.y;if(Math.hypot(dx,dy)>12){o.x=o.d.x;o.y=o.d.y}else{o.x+=dx*k;o.y+=dy*k}
   o.walk=o.d.mv?o.walk+dt*8:0;
@@ -8069,7 +8070,7 @@ function build(){
  addEventListener('keydown',onKey,true);addEventListener('keyup',e=>{if(!open)return;keys[e.code]=false},true);
  addEventListener('resize',resize);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.l=mouse.r=false})}
 function resize(){
- if(!cv)return;DPR=Math.min(window.devicePixelRatio||1,2);const w=innerWidth,h=innerHeight;
+ if(!cv)return;DPR=Math.min(window.devicePixelRatio||1,lowFx()?1:2);const w=innerWidth,h=innerHeight;
  cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
  isTouch=isTouch||matchMedia('(pointer:coarse)').matches;PHONE=isTouch&&h<560;PW=(SAVE&&SAVE.pOff)?0:PHONE?Math.round(clamp(w*.3,190,280)*DPR):Math.round(clamp(w*(h<520?.25:.22),h<520?170:220,300)*DPR);VW=cv.width-PW;VH=cv.height;
  AP=Math.max(1,Math.round(VH/(17*TP)*(window.__owZoom||1)));TSD=AP*TP;KP=TSD/8;cx.imageSmoothingEnabled=false}
@@ -8092,7 +8093,7 @@ function drawWorld(){
  // water shimmer
  const tx0=Math.max(0,Math.floor(camX/TSD)),ty0=Math.max(0,Math.floor(camY/TSD)),tx1=Math.min(MW-1,Math.ceil((camX+VW)/TSD)),ty1=Math.min(MH-1,Math.ceil((camY+VH)/TSD));
  cx.fillStyle='rgba(255,255,255,.35)';
- for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const i=y*MW+x;if(M.bio[i]||M.fl[i])continue;const ph=(timeNow*.8+h2(x,y,3)*6)%6;if(ph<.5)cx.fillRect(sx(x+h2(x,y,8)*.7),sy(y+h2(x,y,9)*.8),KP*2,KP)}
+ if(!lowFx())for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const i=y*MW+x;if(M.bio[i]||M.fl[i])continue;const ph=(timeNow*.8+h2(x,y,3)*6)%6;if(ph<.5)cx.fillRect(sx(x+h2(x,y,8)*.7),sy(y+h2(x,y,9)*.8),KP*2,KP)}
  // claims while building
  drawClaimEdges(tx0,ty0,tx1,ty1);
  if(mode==='build'||menu==='build'){
@@ -8137,7 +8138,7 @@ function drawWorld(){
  drawDfx();
  {const lights=[];if(darkness()>.02){if(!P.dead)lights.push({x:P.x,y:P.y-.4,r:4.4});for(const o of others.values())lights.push({x:o.x,y:o.y-.4,r:3});
   for(const d of L){if(d.k===0){if(d.d==='torch')lights.push({x:d.x,y:d.y-.7,r:5.5,warm:1});else if(d.d==='lamp')lights.push({x:d.x,y:d.y-1.1,r:6.5,warm:1});else if(d.d==='fire')lights.push({x:d.x,y:d.y-.5,r:7.5,warm:1});else if(d.d==='crystal'||d.d==='gem'||d.d==='obelisk')lights.push({x:d.x,y:d.y-.5,r:1.8,a:.55})}else if(d.k===1&&d.o.col!=='brown')lights.push({x:d.o.x,y:d.o.y-.3,r:1.6,a:.7});else if(d.k===6)lights.push({x:d.o.x,y:d.o.y-.8,r:2.8,a:.85})}
-  if(!PHONE){let n=0;for(const s of eshots){if(++n>40)break;lights.push({x:s.x,y:s.y,r:1,a:.45})}n=0;for(const s of pshots){if(++n>20)break;lights.push({x:s.x,y:s.y,r:1.1,a:.5})}}}
+  if(!PHONE&&!lowFx()){let n=0;for(const s of eshots){if(++n>40)break;lights.push({x:s.x,y:s.y,r:1,a:.45})}n=0;for(const s of pshots){if(++n>20)break;lights.push({x:s.x,y:s.y,r:1.1,a:.5})}}}
   drawNight(lights)}
  drawHitFx();
  // shots
@@ -8737,6 +8738,29 @@ function drawPortal(p){const X=sx(p.x),Y=sy(p.y),r=TSD*.55;const t=timeNow;cx.sa
  cx.fillStyle='#000';cx.fillText(lab,X+1,Y-r*2.4+1);cx.fillStyle=col[0];cx.fillText(lab,X,Y-r*2.4);
  if(p.h>0){cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(X-r,Y+AP*2,r*2,AP*2);cx.fillStyle=col[0];cx.fillRect(X-r,Y+AP*2,r*2*p.h/.7,AP*2)}cx.restore()}
 initPortals();
+/* ================= R6: progress in the cloud (same account → same hero on every device) ================= */
+const CS={checked:false,last:'',upT:20,busy:false};
+const LOCALONLY=['mine','lost','pl','drops','tag','pOff','clog'];
+function cloudPack(){const o={};for(const k in SAVE)if(!LOCALONLY.includes(k))o[k]=SAVE[k];return o}
+function cloudCheck(){CS.checked=false;if(!NET.r)return;let done=false;const id=NET.id;
+ const fin=()=>{if(done)return;done=true;CS.checked=true;try{u&&u()}catch(e){}};
+ let u=null;try{u=NET.r.onValue(NET.r.ref(ROOT+'s/'+id),sn=>{if(done)return;let v=null;try{v=sn&&sn.val&&sn.val()}catch(e){}
+  try{if(typeof v==='string'){const c=JSON.parse(v);if(c&&typeof c==='object'&&(c.cv|0)>(SAVE.cv|0))cloudAdopt(c)}}catch(e){}fin()})}catch(e){fin()}
+ setTimeout(fin,6000)}
+function cloudAdopt(c){const keep={};for(const k of LOCALONLY)if(SAVE[k]!=null)keep[k]=SAVE[k];const oldTeam=SAVE.team;
+ try{localStorage.setItem(SKEY,JSON.stringify(Object.assign({},c,keep)))}catch(e){return}
+ loadSave();try{unpackSeen(SAVE.seen);fogInit()}catch(e){}
+ const sp=spawnPoint();P.x=sp.x;P.y=sp.y;P.hp=stat('hp');P.mp=stat('mp');
+ if(SAVE.team&&SAVE.team!==oldTeam)subTeam();
+ say('☁ '+T('Прогресс загружен с другого устройства','Прогрес завантажено з іншого пристрою','Progress loaded from your other device'),3.5)}
+function cloudTick(dt,force){if(!NET.r||!CS.checked)return;CS.upT-=dt;if(!force&&CS.upT>0)return;CS.upT=30;
+ const o=cloudPack();delete o.cv;const s=JSON.stringify(o);if(s===CS.last)return;CS.last=s;SAVE.cv=(SAVE.cv|0)+1;o.cv=SAVE.cv;
+ if(s.length>60000)return;nset('s/'+NET.id,JSON.stringify(o));try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}}
+/* ================= R6: speed on weak phones — the game watches its own frame time and drops the costly effects ================= */
+const QL={low:false,acc:0,n:0,t:0,forced:null};
+function lowFx(){return QL.forced!=null?QL.forced:QL.low}
+function perfTick(ms){if(QL.forced!=null)return;QL.acc+=ms;QL.n++;QL.t+=ms;if(QL.t<3000)return;const avg=QL.acc/QL.n;QL.acc=QL.n=QL.t=0;
+ if(!QL.low&&avg>26){QL.low=true;resize()}else if(QL.low&&avg<11&&!isTouch){QL.low=false;resize()}}
 /* ================= main loop ================= */
 function owUpdate(dt){
  timeNow+=dt;if(toastT>0)toastT-=dt;if(levelFx>0)levelFx-=dt;if(P.hitT>0)P.hitT-=dt;if(P.abT>0)P.abT-=dt;
@@ -8797,7 +8821,7 @@ function owUpdate(dt){
 function claimSafeShoot(){return false}
 function frame(t){
  if(!open)return;raf=requestAnimationFrame(frame);
- const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;
+ const rawMs=t-last;const dt=Math.max(0,Math.min(.05,(t-last)/1000||0));last=t;if(rawMs>0&&rawMs<500)perfTick(rawMs);
  try{owUpdate(dt)}catch(err){console.error(err)}
  UIR=[];
  try{drawWorld();drawQuest();drawMates();evArrow();drawHUD();drawTouch();drawPanel();drawMenus();drawDev();drawTip()}catch(err){console.error(err)}}
@@ -8847,6 +8871,7 @@ function closeOW(force){
  if(P&&P.ctag>0&&!P.dead&&force!==true){
   if(timeNow-closeWarnT>3){closeWarnT=timeNow;say('⚠ '+T('Ты в бою! Выйдешь сейчас — умрёшь, ресурсы останутся на земле. Нажми ещё раз, чтобы выйти','Ти в бою! Вийдеш зараз — загинеш, ресурси залишаться на землі. Натисни ще раз, щоб вийти','You are in combat! Leaving now kills you and drops your resources. Press again to leave'),3);return}
   combatLog(P.x,P.y);say('💀 '+T('Ты сбежал из боя — ресурсы остались на земле','Ти втік з бою — ресурси лишились на землі','You fled a fight — your resources stayed on the ground'),4)}
+ try{cloudTick(0,true)}catch(e){}
  open=false;cancelAnimationFrame(raf);netStop();saveNow();saveEdits();
  for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;if(root)root.style.display='none';if(chatIn)chatIn.style.display='none';
  try{for(const k in K)K[k]=false}catch(e){}try{ui()}catch(e){}}
@@ -8913,7 +8938,7 @@ window.__OW={open:()=>openOW(),_pull:()=>pullT,close:closeOW,isOpen:()=>open,int
  _dbg:()=>({P,lv:SAVE&&SAVE.lv,xp:SAVE&&SAVE.xp,res:SAVE&&SAVE.res,en:enemies.length,mode,menu,net:!!NET.r,others:others.size,claims:CLAIMS.size,cam:[camX,camY],KP,TSD}),
  _tp:(x,y)=>{P.x=x;P.y=y},_give:it=>addInv(it),_res:(k,n)=>{SAVE.res[k]=(SAVE.res[k]|0)+n},_lv:l=>{SAVE.lv=l;P.hp=stat('hp')},_heroes:()=>M.heroes.map(h=>[h.b,Math.round(h.x),Math.round(h.y)]),_mode:m=>{mode=m},_menu:m=>{menu=m},
  _aim:(x,y)=>{mouse.x=x/DPR;mouse.y=y/DPR},_tile:(x,y)=>[DK[M.deco[y*MW+x]],M.fl[y*MW+x],M.bio[y*MW+x]],_place:(x,y,sel)=>{buildSel=sel;mouseW.x=x+.5;mouseW.y=y+.5;const tt=targetTile;place()},_spawn:()=>M.spawn,_noE:()=>{enemies.length=0;eshots.length=0},_inviteF:()=>{const o=others.get('f1');if(o)teamInvite('f1',o);INVITES=[]},_tab:i=>{buildTab=i},_craft:id=>{const r=CRAFT.find(r=>r.id===id);if(r)craft(r)},_panel:()=>togglePanel(),_berry:n=>{SAVE.berry=n},_bag:()=>dropBag(P.x+.3,P.y,[{k:'w',wt:'axe',t:3},{k:'ar',t:2},{k:'hp'}],null),_fakeJoin:()=>{const o=others.get('f1');if(o){o.d.tm=SAVE.team}},_q:()=>({q:SAVE.q|0,res:SAVE.res,pick:SAVE.pick,axe:SAVE.axe,berry:SAVE.berry,lv:SAVE.lv,hp:Math.round(P.hp),kills:SAVE.kills,team:SAVE.team}),_nm:()=>{const t=nearestMinable();return t?[t.x,t.y,DK[M.deco[t.y*MW+t.x]]]:null},_findK:(k,r)=>{let best=null,bd=1e9;for(let y=Math.max(0,(P.y|0)-r);y<Math.min(MH,(P.y|0)+r);y++)for(let x=Math.max(0,(P.x|0)-r);x<Math.min(MW,(P.x|0)+r);x++){if(DK[M.deco[y*MW+x]]!==k||!canEdit(x,y))continue;const d=dist(x,y,P.x,P.y);if(d<bd){bd=d;best=[x,y]}}return best},_scr:(x,y)=>[sx(x)/DPR,sy(y)/DPR],_fakeNet:()=>{NET.r={set(){return null},ref(){},onValue(){return ()=>{}}};NET.id='me';others.set('f1',{d:{n:'Друг',x:P.x+3,y:P.y,lv:5,a:0,wt:'sword',wl:1,ar:'iron',pv:0,t:Date.now()},x:P.x+3,y:P.y,walk:0,shT:0});INVITES=[{from:'f2',n:'Вася',tm:'t1',t:Date.now()}]},_hit:n=>hurtPlayer(n,'test'),_st:()=>({ctag:P.ctag,res:Object.assign({},SAVE.res),drops:[...DROPS.values()].map(d=>[+d.x.toFixed(1),+d.y.toFixed(1),JSON.stringify(d.r)]),x:+P.x.toFixed(1),y:+P.y.toFixed(1),open}),_zoom:z=>{window.__owZoom=z;resize()},_spawnE:(key,n,r)=>{for(let i=0;i<n;i++){const a=i/n*6.283+R();enemies.push(makeEnemy(key,P.x+Math.cos(a)*r,P.y+Math.sin(a)*r))}},_eq:(k,it)=>{SAVE.eq[k]=it},_inv:a=>{SAVE.inv=a.concat([null,null,null,null,null,null,null,null]).slice(0,8)},_pots:(a,b)=>{SAVE.hpP=a;SAVE.mpP=b},_hurt:n=>{P.hp=Math.max(1,P.hp-n)},_aimNear:(r)=>{let b=null,bd=1e9;for(const e of enemies){const d=dist(e.x,e.y,P.x,P.y);if(d<bd){bd=d;b=e}}if(b&&bd<(r||9)){mouse.x=sx(b.x)/DPR;mouse.y=sy(b.y-.4)/DPR;return Math.round(bd)}return 0},_fire:on=>{mouse.l=!!on},_heal:()=>{P.hp=stat('hp');P.mp=stat('mp')},_clear:(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)setTile(x,y,0,0,true)},_sheet:()=>{const L=[];for(const k in DECO)L.push(DECO[k]());for(const k in EN)L.push(monster(EN[k].seed,EN[k].sz,EN[k].pal,{round:EN[k].round})[0]);for(const h of HERO)L.push(monster(h.seed,h.sz,h.pal,{round:1})[0]);for(const a of ['none','iron','desert','diamond','golem','voiddiamond'])for(const f of [0,1,2,3,4])L.push(claudeSpr(a,f));for(const c of ['brown','purple','cyan','white'])L.push(bagSpr(c));
- const [c,x]=mkCanvas(560,420);x.fillStyle='#5fa83d';x.fillRect(0,0,560,420);let X=4,Y=4,rh=0;for(const s of L){if(X+s.width>556){X=4;Y+=rh+4;rh=0}x.drawImage(s,X,Y);X+=s.width+4;rh=Math.max(rh,s.height)}return c.toDataURL()},_enemies:()=>enemies.map(e=>e.key+':'+Math.round(e.hp)),_frames:()=>{const L=[];for(const k in EN){const f=monster(EN[k].seed,EN[k].sz,EN[k].pal);L.push(f[0],f[1],f[2],f.white[0])}for(const h of HERO){const f=monster(h.seed,h.sz,h.pal);L.push(f[0],f[1],f[2])}const [c,x]=mkCanvas(1200,560);x.imageSmoothingEnabled=false;x.fillStyle='#5fa83d';x.fillRect(0,0,1200,560);let X=4,Y=4;for(const s of L){const w=s.width*3,h=s.height*3;if(X+w>1196){X=4;Y+=90}x.drawImage(s,X,Y,w,h);X+=w+6}return c.toDataURL()},_bidx:id=>BUILD.findIndex(b=>b.id===id),_plAge:()=>{for(const k in (SAVE.pl||{}))SAVE.pl[k]-=1e6;cropT=0},_chestFill:()=>{const ch=nearChest();if(ch){const st=chests.get(ch.i);if(st){st[0]={k:'w',wt:'bow',t:3};st[1]={k:'ar',t:2}}}return !!ch},_berrySet:n=>{SAVE.berry=n},_sh:()=>({role:SH.role,host:SH.host,ids:enemies.map(e=>e.id+(e.remote?'r':''))}),_hitAll:d=>{let n=0;for(const e of enemies)if(dist(e.x,e.y,P.x,P.y)<12){e.hp-=d;shDmg(e,d);n++}for(const e of enemies.slice())if(e.hp<=0)killEnemy(e);return n},_brk:(x,y)=>{setTile(x,y,0,null)},_lost:()=>(SAVE.lost||[]).length,_rb:()=>rollback(),_team:t=>{SAVE.team=t},_chat:m=>chatSend(m),_chatN:()=>CHAT.filter(m=>m.to!=='t'||(SAVE.team&&m.tm===SAVE.team)).length,_ev:()=>{const now=Date.now();M.heroes.forEach((h,i)=>{if(h.b===5)HK[i]=now+200000});EV=null;evT=0},_evS:()=>EV,_portal:b=>{addPortal(P.x+1.5,P.y,b)},_arena:()=>inArena(),_kill:()=>{let b=null,bd=1e9;for(const e of enemies){const d=dist(e.x,e.y,P.x,P.y);if(d<bd){bd=d;b=e}}if(b){b.hp=0;killEnemy(b)}return dfx.length}};
+ const [c,x]=mkCanvas(560,420);x.fillStyle='#5fa83d';x.fillRect(0,0,560,420);let X=4,Y=4,rh=0;for(const s of L){if(X+s.width>556){X=4;Y+=rh+4;rh=0}x.drawImage(s,X,Y);X+=s.width+4;rh=Math.max(rh,s.height)}return c.toDataURL()},_enemies:()=>enemies.map(e=>e.key+':'+Math.round(e.hp)),_frames:()=>{const L=[];for(const k in EN){const f=monster(EN[k].seed,EN[k].sz,EN[k].pal);L.push(f[0],f[1],f[2],f.white[0])}for(const h of HERO){const f=monster(h.seed,h.sz,h.pal);L.push(f[0],f[1],f[2])}const [c,x]=mkCanvas(1200,560);x.imageSmoothingEnabled=false;x.fillStyle='#5fa83d';x.fillRect(0,0,1200,560);let X=4,Y=4;for(const s of L){const w=s.width*3,h=s.height*3;if(X+w>1196){X=4;Y+=90}x.drawImage(s,X,Y,w,h);X+=w+6}return c.toDataURL()},_bidx:id=>BUILD.findIndex(b=>b.id===id),_plAge:()=>{for(const k in (SAVE.pl||{}))SAVE.pl[k]-=1e6;cropT=0},_chestFill:()=>{const ch=nearChest();if(ch){const st=chests.get(ch.i);if(st){st[0]={k:'w',wt:'bow',t:3};st[1]={k:'ar',t:2}}}return !!ch},_berrySet:n=>{SAVE.berry=n},_sh:()=>({role:SH.role,host:SH.host,ids:enemies.map(e=>e.id+(e.remote?'r':''))}),_hitAll:d=>{let n=0;for(const e of enemies)if(dist(e.x,e.y,P.x,P.y)<12){e.hp-=d;shDmg(e,d);n++}for(const e of enemies.slice())if(e.hp<=0)killEnemy(e);return n},_brk:(x,y)=>{setTile(x,y,0,null)},_lost:()=>(SAVE.lost||[]).length,_rb:()=>rollback(),_team:t=>{SAVE.team=t},_chat:m=>chatSend(m),_chatN:()=>CHAT.filter(m=>m.to!=='t'||(SAVE.team&&m.tm===SAVE.team)).length,_ev:()=>{const now=Date.now();M.heroes.forEach((h,i)=>{if(h.b===5)HK[i]=now+200000});EV=null;evT=0},_evS:()=>EV,_portal:b=>{addPortal(P.x+1.5,P.y,b)},_arena:()=>inArena(),_low:v=>{QL.forced=v;resize()},_cs:()=>({checked:CS.checked,cv:SAVE.cv|0}),_kill:()=>{let b=null,bd=1e9;for(const e of enemies){const d=dist(e.x,e.y,P.x,P.y);if(d<bd){bd=d;b=e}}if(b){b.hp=0;killEnemy(b)}return dfx.length}};
 window.__OWbtnLabel=()=>'🌍 '+T('Открытый мир (dev)','Відкритий світ (dev)','Open world (dev)');
 })();
 </script><!--OW-END-->
