@@ -6835,7 +6835,7 @@ function shade(c){const x=c.getContext('2d'),w=c.width,h=c.height;const im=x.get
   if(y===0||!a(p-w))k=.28;else if(y<2||!a(p-2*w))k=.12;if(y===h-1||!a(p+w))k=-.3;else if(!a(p+2*w))k=-.14;
   if(k)for(let j=0;j<3;j++){const v=d[p*4+j];o[p*4+j]=k>0?v+(255-v)*k:v*(1+k)}}
  x.putImageData(new ImageData(o,w,h),0,0);return c}
-function seedKind(seed){try{for(const k in EN)if(EN[k].seed===seed)return k;for(let i=0;i<HERO.length;i++)if(HERO[i].seed===seed)return 'h'+i}catch(e){}return 'slime'}
+function seedKind(seed){try{for(const k in EN)if(EN[k].seed===seed)return EN[k].kind||k;for(let i=0;i<HERO.length;i++)if(HERO[i].seed===seed)return 'h'+i}catch(e){}return 'slime'}
 function EL(x,a,b,rx,ry,c){x.fillStyle=c;x.beginPath();x.ellipse(a,b,rx,ry,0,0,6.283);x.fill()}
 function RC(x,a,b,w,h,c){x.fillStyle=c;x.fillRect(a,b,w,h)}
 function PG(x,pts,c){if(c)x.fillStyle=c;x.beginPath();pts.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill()}
@@ -7810,7 +7810,7 @@ function enemyTick(e,dt){
 function killEnemy(e){if(e.remote)SH.awarded.add(e.id);else shKilled(e);
  const d=e.d;const xp=d.xp;deathBurst(e);burst(e.x,e.y,d.pal[1],e.hero?30:6,e.hero?7:4);snd(e.hero?'hero':'kill');if(e.hero)shake(1.2,.6);
  gainXP(xp);SAVE.kills++;
- const tr=(d.b||1)-1;const loot=rollLoot(tr+(d.boss?1:0),!!e.hero||!!d.boss);if(e.key==='avatar'){loot.push({k:'sp',s:STK[(R()*6)|0]},{k:'sp',s:STK[(R()*6)|0]});if(EV){EV.k=1;EV.u=Date.now();if(NET.r)nset('ev',EV)}shake(1.5,.8);say('🏆 '+T('Аватар GPT повержен!','Аватар GPT переможено!','The GPT Avatar has fallen!'),5)}if(loot.length)dropBag(e.x,e.y,loot,null);
+ const tr=(d.b||1)-1;const loot=rollLoot(tr+(d.boss?1:0),!!e.hero||!!d.boss);if(/^dg\d$/.test(e.key)){loot.push({k:'hp'},{k:R()<.5?'hp':'mp'});say('🏆 '+T('Подземелье пройдено! Выход — зелёный портал','Підземелля пройдено! Вихід — зелений портал','Dungeon cleared! The green portal leads out'),5)}if(e.key==='avatar'){loot.push({k:'sp',s:STK[(R()*6)|0]},{k:'sp',s:STK[(R()*6)|0]});if(EV){EV.k=1;EV.u=Date.now();if(NET.r)nset('ev',EV)}shake(1.5,.8);say('🏆 '+T('Аватар GPT повержен!','Аватар GPT переможено!','The GPT Avatar has fallen!'),5)}if(loot.length)dropBag(e.x,e.y,loot,null);
  if(e.hero){e.hero.dead=timeNow+240;addPortal(e.x,e.y,e.hero.b);say('🏆 '+e.n+T(' повержен!',' переможено!',' defeated!'),4);netHero(e.hero)}
  enemies.splice(enemies.indexOf(e),1)}
 function gainXP(n){if(SAVE.lv>=20){return}SAVE.xp+=n;float(P.x,P.y-1.2,'+'+n+' XP','#c78cff');
@@ -8876,7 +8876,7 @@ if(SAVE.clog){SAVE.clog=0;saveNow();setTimeout(()=>say('💀 '+T('Ты выше�
  if(!SAVE.tut){SAVE.tut=1;menu='help'}
  if(!SAVE.intro){SAVE.intro=1;say('🌍 '+T('Добро пожаловать в Королевство Клода!','Ласкаво просимо до Королівства Клода!','Welcome to the Realm of Claude!'),4)}}
 function bailOut(){try{if(open&&P&&P.ctag>0&&!P.dead){combatLog(P.x,P.y);SAVE.clog=0;say('💀 '+T('Ты ушёл из игры во время боя — погиб, ресурсы остались на земле','Ти пішов з гри під час бою — загинув, ресурси лишились на землі','You left mid-fight — you died, your resources stayed on the ground'),6)}else if(open)saveNow()}catch(e){}}
-addEventListener('pagehide',bailOut);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')bailOut()});
+addEventListener('pagehide',bailOut);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&open){try{saveNow();cloudTick(0,true)}catch(e){}}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')bailOut()});
 function closeOW(force){
  if(!open)return;
  if(P&&P.ctag>0&&!P.dead&&force!==true){
