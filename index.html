@@ -8057,7 +8057,7 @@ function itemIcon(it){
  return null}
 
 /* ================= canvas & layout ================= */
-let root=null,cv=null,cx=null,chatIn=null,DPR=1,VW=0,VH=0,PW=0,KP=3,AP=2,PHONE=false,TSD=24,camX=0,camY=0,UIR=[],hover=null,isTouch=false;
+let HUDR=[];let root=null,cv=null,cx=null,chatIn=null,DPR=1,VW=0,VH=0,PW=0,KP=3,AP=2,PHONE=false,TSD=24,camX=0,camY=0,UIR=[],hover=null,isTouch=false;
 const mouse={x:0,y:0,l:false,r:false};const mouseW={x:0,y:0};const keys={};
 function build(){
  root=document.createElement('div');root.id='owroot';
@@ -8387,7 +8387,9 @@ function questHero(){
 function drawQuest(){
  const h=questHero();if(!h)return;const d=dist(h.x,h.y,P.x,P.y);const X=sx(h.x),Y=sy(h.y);
  const on=X>0&&Y>0&&X<VW&&Y<VH;const hd=HERO[h.k];
- if(!on){const a=Math.atan2(Y-VH/2,X-VW/2);const r=Math.min(VW,VH)*.44;const ax=VW/2+Math.cos(a)*Math.min(r*1.4,VW/2-40*DPR),ay=VH/2+Math.sin(a)*Math.min(r,VH/2-40*DPR);
+ if(!on){const a=Math.atan2(Y-VH/2,X-VW/2);const r=Math.min(VW,VH)*.44;let ax=VW/2+Math.cos(a)*Math.min(r*1.4,VW/2-40*DPR),ay=VH/2+Math.sin(a)*Math.min(r,VH/2-40*DPR);
+  // keep the arrow off the top-left HUD (zone name, phone stats, quest card)
+  for(const b of HUDR){if(ax>b[0]-30*DPR&&ax<b[0]+b[2]+30*DPR&&ay>b[1]-30*DPR&&ay<b[1]+b[3]+46*DPR){const toR=b[0]+b[2]+34*DPR,toD=b[1]+b[3]+34*DPR;if(toR<VW-40*DPR)ax=toR;else ay=toD}}
   cx.save();cx.translate(ax,ay);cx.fillStyle='rgba(20,10,30,.75)';cx.beginPath();cx.arc(0,0,22*DPR,0,6.283);cx.fill();cx.strokeStyle='#d36bff';cx.lineWidth=2*DPR;cx.stroke();
   const fr=monster(hd.seed,hd.sz,hd.pal,{round:1})[0];cx.drawImage(fr,-14*DPR,-14*DPR,28*DPR,28*DPR);
   cx.rotate(a);cx.fillStyle='#d36bff';cx.beginPath();cx.moveTo(30*DPR,0);cx.lineTo(22*DPR,-7*DPR);cx.lineTo(22*DPR,7*DPR);cx.fill();cx.restore();
@@ -8398,11 +8400,12 @@ function drawQuest(){
 /* ================= HUD, menus, touch controls ================= */
 function drawHUD(){
  const z=M.zone[(P.y|0)*MW+(P.x|0)];const HY=(PHONE||PW===0)?74*DPR:0;
+ HUDR=[[0,0,(PHONE||PW===0)?Math.min(VW*.5,230*DPR):Math.min(VW*.45,300*DPR),HY+44*DPR]];
  tx((PHONE?'':T('Королевство Клода','Королівство Клода','Realm of Claude')+' · ')+(inArena()>=0?'🕳 '+TN(DNAME[(DG.b||1)-1]):TN((BIO[z]||BIO[1]).n)),10*DPR,HY+22*DPR,14*DPR,'#ffd27a');
  tx((mode==='fight'?'⚔ '+T('Бой','Бій','Fight'):'⛏ '+T('Стройка','Будівництво','Build')+' · '+TN(BUILD[buildSel].n))+(pvp?'  · PvP':''),10*DPR,HY+40*DPR,12*DPR,mode==='fight'?'#ffb08a':'#9fe3ff');
  const c=claimAt(P.x|0,P.y|0);if(c){const lab='🚩 '+(c.o===myId()?T('Твой приват','Твій приват','Your claim')+' ('+(isTouch?T('тап','тап','tap'):'G')+')':mine(c)?T('Приват друга: ','Приват друга: ','Friend’s claim: ')+String(c.on).slice(0,16):T('Приват: ','Приват: ','Claim: ')+String(c.on).slice(0,16));tx(lab,10*DPR,HY+56*DPR,12*DPR,mine(c)?'#7dff9a':'#ff9a9a');if(c.o===myId())btn(6*DPR,HY+44*DPR,200*DPR,16*DPR,()=>{menu='claim'},T('Доступ к привату','Доступ до привату','Claim access'))}
  {const q=questNow();if(q&&!menu){const w=Math.min(PHONE?VW*.42:VW*.3,330*DPR),qx=10*DPR,qy=HY+64*DPR;const lines=wrapTxt(q.t(),w-16*DPR,12*DPR);const hh=(30+lines.length*15+12)*DPR;
-  rr(qx,qy,w,hh,'rgba(20,16,30,.82)','#ffd257',2*DPR);tx('📜 '+T('Задание ','Завдання ','Quest ')+((SAVE.q|0)+1)+'/'+QUESTS.length,qx+8*DPR,qy+16*DPR,12*DPR,'#ffd257');
+  HUDR.push([qx,qy,w,hh]);rr(qx,qy,w,hh,'rgba(20,16,30,.82)','#ffd257',2*DPR);tx('📜 '+T('Задание ','Завдання ','Quest ')+((SAVE.q|0)+1)+'/'+QUESTS.length,qx+8*DPR,qy+16*DPR,12*DPR,'#ffd257');
   lines.forEach((l,i)=>tx(l,qx+8*DPR,qy+(33+i*15)*DPR,12*DPR,'#fff'));
   if(q.n>1){const v=Math.min(q.n,q.v());cx.fillStyle='#000';cx.fillRect(qx+8*DPR,qy+hh-9*DPR,w-16*DPR,4*DPR);cx.fillStyle='#7dff9a';cx.fillRect(qx+8*DPR,qy+hh-9*DPR,(w-16*DPR)*v/q.n,4*DPR);tx(v+'/'+q.n,qx+w-8*DPR,qy+16*DPR,11*DPR,'#7dff9a','right')}
   btn(qx,qy,w,hh,()=>{menu='help'},T('Как играть','Як грати','How to play'));
@@ -8414,7 +8417,10 @@ function drawHUD(){
  btn(bx,by,bw,bh,()=>{pvp=!pvp;netSend(true)},T('Бить других игроков вне приватов и спавна. Своих по команде — нельзя','Бити інших гравців поза приватами й спавном. Своїх по команді — не можна','Fight other players outside claims and spawn. Teammates are safe'));
  if(P.ctag>0&&!P.dead){const w=Math.min(VW*.62,440*DPR),bh2=24*DPR,x=VW/2-w/2,y=PHONE?VH*.12:56*DPR;rr(x,y,w,bh2,'rgba(110,16,16,.86)','#ff6a5a',2*DPR);cx.fillStyle='rgba(255,120,100,.5)';cx.fillRect(x+2*DPR,y+bh2-5*DPR,(w-4*DPR)*P.ctag/CTAG,3*DPR);
   tx('⚔ '+T('В бою','У бою','In combat')+' '+Math.ceil(P.ctag)+T('с — выход = смерть','с — вихід = смерть','s — leaving = death'),VW/2,y+16*DPR,12*DPR,'#fff','center')}
- if(toastT>0){cx.globalAlpha=Math.min(1,toastT*2);tx(toast,VW/2,VH*.2,17*DPR,'#fff','center');cx.globalAlpha=1}
+ if(toastT>0){cx.globalAlpha=Math.min(1,toastT*2);let lx=0;for(const b of HUDR)if(b[1]<VH*.2+60*DPR)lx=Math.max(lx,b[0]+b[2]+8*DPR);const cxm=(lx+VW)/2;
+  const fs=(PHONE?13:17)*DPR,mw=Math.min(VW-lx-16*DPR,620*DPR),L=wrapTxt(toast,mw-20*DPR,fs).slice(0,4);cx.font='bold '+Math.round(fs)+'px '+FONT;
+  const tw=Math.max(...L.map(l=>cx.measureText(l).width))+22*DPR,lh=fs*1.3,ty0=PHONE?VH*.2+8*DPR:VH*.2,th=L.length*lh+10*DPR;rr(cxm-tw/2,ty0-fs-4*DPR,tw,th,'rgba(10,8,18,.62)',null);
+  L.forEach((l,i)=>tx(l,cxm,ty0+i*lh,fs,'#fff','center'));cx.globalAlpha=1}
  if(levelFx>0){cx.globalAlpha=Math.min(1,levelFx);tx('LEVEL UP!',VW/2,VH*.32,30*DPR,'#d6a8ff','center');cx.globalAlpha=1}
  // chat
  const now=Date.now();let cy2=VH-(isTouchUI()?190:46)*DPR;const lines=CHAT.filter(m=>m.to!=='t'||(SAVE.team&&m.tm===SAVE.team)).slice(-6);
