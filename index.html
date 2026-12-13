@@ -8387,7 +8387,7 @@ function questHero(){
 function drawQuest(){
  const h=questHero();if(!h)return;const d=dist(h.x,h.y,P.x,P.y);const X=sx(h.x),Y=sy(h.y);
  const on=X>0&&Y>0&&X<VW&&Y<VH;const hd=HERO[h.k];
- if(!on){const a=Math.atan2(Y-VH/2,X-VW/2);const r=Math.min(VW,VH)*.44;let ax=VW/2+Math.cos(a)*Math.min(r*1.4,VW/2-40*DPR),ay=VH/2+Math.sin(a)*Math.min(r,VH/2-40*DPR);
+ if(!on&&inArena()<0){const a=Math.atan2(Y-VH/2,X-VW/2);const r=Math.min(VW,VH)*.44;let ax=VW/2+Math.cos(a)*Math.min(r*1.4,VW/2-40*DPR),ay=VH/2+Math.sin(a)*Math.min(r,VH/2-40*DPR);
   // keep the arrow off the top-left HUD (zone name, phone stats, quest card)
   for(const b of HUDR){if(ax>b[0]-30*DPR&&ax<b[0]+b[2]+30*DPR&&ay>b[1]-30*DPR&&ay<b[1]+b[3]+46*DPR){const toR=b[0]+b[2]+34*DPR,toD=b[1]+b[3]+34*DPR;if(toR<VW-40*DPR)ax=toR;else ay=toD}}
   cx.save();cx.translate(ax,ay);cx.fillStyle='rgba(20,10,30,.75)';cx.beginPath();cx.arc(0,0,22*DPR,0,6.283);cx.fill();cx.strokeStyle='#d36bff';cx.lineWidth=2*DPR;cx.stroke();
@@ -8415,8 +8415,8 @@ function drawHUD(){
  // pvp toggle chip
  const bw=70*DPR,bh=22*DPR,bx=VW-bw-10*DPR,by=10*DPR;rr(bx,by,bw,bh,pvp?'#6a2020':'#2a2a34','#000');tx('PvP '+(pvp?T('вкл','увімк','on'):T('выкл','вимк','off')),bx+bw/2,by+14*DPR,11*DPR,'#fff','center');
  btn(bx,by,bw,bh,()=>{pvp=!pvp;netSend(true)},T('Бить других игроков вне приватов и спавна. Своих по команде — нельзя','Бити інших гравців поза приватами й спавном. Своїх по команді — не можна','Fight other players outside claims and spawn. Teammates are safe'));
- if(P.ctag>0&&!P.dead){const w=Math.min(VW*.62,440*DPR),bh2=24*DPR,x=VW/2-w/2,y=PHONE?VH*.12:56*DPR;rr(x,y,w,bh2,'rgba(110,16,16,.86)','#ff6a5a',2*DPR);cx.fillStyle='rgba(255,120,100,.5)';cx.fillRect(x+2*DPR,y+bh2-5*DPR,(w-4*DPR)*P.ctag/CTAG,3*DPR);
-  tx('⚔ '+T('В бою','У бою','In combat')+' '+Math.ceil(P.ctag)+T('с — выход = смерть','с — вихід = смерть','s — leaving = death'),VW/2,y+16*DPR,12*DPR,'#fff','center')}
+ if(P.ctag>0&&!P.dead&&!menu){let lx=0;if(PHONE)for(const b of HUDR)if(b[1]<VH*.2)lx=Math.max(lx,b[0]+b[2]+8*DPR);const w=Math.min((VW-lx)*.86,440*DPR),bh2=24*DPR,x=(lx+VW)/2-w/2,y=PHONE?VH*.12:VH-(mode==='build'?100:48)*DPR;rr(x,y,w,bh2,'rgba(110,16,16,.86)','#ff6a5a',2*DPR);cx.fillStyle='rgba(255,120,100,.5)';cx.fillRect(x+2*DPR,y+bh2-5*DPR,(w-4*DPR)*P.ctag/CTAG,3*DPR);
+  tx('⚔ '+T('В бою','У бою','In combat')+' '+Math.ceil(P.ctag)+T('с — выход = смерть','с — вихід = смерть','s — leaving = death'),x+w/2,y+16*DPR,12*DPR,'#fff','center')}
  if(toastT>0){cx.globalAlpha=Math.min(1,toastT*2);let lx=0;for(const b of HUDR)if(b[1]<VH*.2+60*DPR)lx=Math.max(lx,b[0]+b[2]+8*DPR);const cxm=(lx+VW)/2;
   const fs=(PHONE?13:17)*DPR,mw=Math.min(VW-lx-16*DPR,620*DPR),L=wrapTxt(toast,mw-20*DPR,fs).slice(0,4);cx.font='bold '+Math.round(fs)+'px '+FONT;
   const tw=Math.max(...L.map(l=>cx.measureText(l).width))+22*DPR,lh=fs*1.3,ty0=PHONE?VH*.2+8*DPR:VH*.2,th=L.length*lh+10*DPR;rr(cxm-tw/2,ty0-fs-4*DPR,tw,th,'rgba(10,8,18,.62)',null);
@@ -8476,11 +8476,39 @@ function drawMenus(){
   for(const [id,o] of list.slice(0,6)){if(yy>y+hh-40*DPR)break;const mate=tm&&tm[id];tx(String(o.d.n).slice(0,16)+'  · '+T('ур. ','рів. ','lv ')+(o.d.lv|0)+' · '+Math.round(dist(o.x,o.y,P.x,P.y))+T('м','м','m')+(o.d.pv?' · PvP':''),x+22*DPR,yy,fs,mate?'#7dff9a':'#fff');
    if(!mate)bb(T('Пригласить','Запросити','Invite'),x+w-120*DPR,yy-15*DPR,100*DPR,'#2f4f6a',()=>teamInvite(id,o));yy+=26*DPR}
   tx(T('В команде: общий приват, нельзя бить своих, свои видны на карте зелёным','У команді: спільний приват, не можна бити своїх, свої видно на мапі зеленим','Team: shared claims, no friendly fire, teammates in green on the map'),x+14*DPR,y+hh-14*DPR,10*DPR,'#b9b9c8')}
- if(menu==='map'){const s=Math.min(VW,VH)*.9;const x=(VW-s)/2,y=(VH-s)/2;rr(x-4,y-4,s+8,s+8,'#000','#f26b3a',3*DPR);cx.drawImage(miniImg(M),x,y,s,s);cx.globalAlpha=.9;cx.drawImage(fogC,x,y,s,s);cx.globalAlpha=1;
-  const k=s/MW;cx.fillStyle='#ffe14a';cx.fillRect(x+P.x*k-4*DPR,y+P.y*k-4*DPR,8*DPR,8*DPR);
-  for(const h of M.heroes)if(h.dead<=timeNow&&SEEN[(h.y|0)*MW+(h.x|0)]){cx.fillStyle='#d36bff';cx.fillRect(x+h.x*k-4*DPR,y+h.y*k-4*DPR,8*DPR,8*DPR)}
-  for(const o of others.values()){cx.fillStyle=o.d.tm&&o.d.tm===SAVE.team?'#5bff7a':'#fff';cx.fillRect(x+o.x*k-3*DPR,y+o.y*k-3*DPR,6*DPR,6*DPR)}
-  btn(0,0,VW,VH,()=>{menu=null},'')}}
+ if(menu==='map'){drawBigMap();return}}
+// zone label spots: walk from the centre straight down, label the middle of each band
+let ZLAB=null;function zoneLabels(){if(ZLAB)return ZLAB;ZLAB=[];const cx0=MW>>1;let cur=-1,y0=0;
+ for(let y=MH>>1;y<MH;y++){const z=M.zone[y*MW+cx0];if(z!==cur){if(cur>0)ZLAB.push([cur,cx0,(y0+y)/2]);cur=z;y0=y}}
+ // the godlands sit in the middle — put that label on the centre
+ for(const l of ZLAB)if(l[0]===5)l[2]=MH/2;if(!ZLAB.some(l=>l[0]===5))ZLAB.push([5,cx0,MH/2]);return ZLAB}
+function drawBigMap(){
+ const s=Math.min(VW*.96,VH*.86);const x=(VW-s)/2,y=Math.max(6*DPR,(VH-s)/2-10*DPR);const pulse=.5+.5*Math.sin(timeNow*5);
+ rr(x-4,y-4,s+8,s+8,'#000','#f26b3a',3*DPR);cx.drawImage(miniImg(M),x,y,s,s);cx.globalAlpha=.9;cx.drawImage(fogC,x,y,s,s);cx.globalAlpha=1;
+ const k=s/MW,X=v=>x+v*k,Y=v=>y+v*k;
+ // zone names
+ const fz=Math.max(9*DPR,Math.min(13*DPR,s/34));for(const [z,lx,ly] of zoneLabels()){cx.globalAlpha=.85;tx(TN(BIO[z].n),X(lx),Y(ly),fz,z===5?'#e6ccff':'#fff3c4','center');cx.globalAlpha=1}
+ // claims
+ for(const c of CLAIMS.values()){cx.strokeStyle=mine(c)?'#6eff8c':'#ff5a5a';cx.lineWidth=Math.max(1,DPR);cx.strokeRect(X(c.x-c.r),Y(c.y-c.r),Math.max(3,(c.r*2+1)*k),Math.max(3,(c.r*2+1)*k))}
+ // portals, event, bed
+ for(const p of PORTALS)if(!p.exit){cx.fillStyle='#c08cff';cx.beginPath();cx.arc(X(p.x),Y(p.y),(3+pulse*2)*DPR,0,6.283);cx.fill()}
+ if(evActive()){cx.strokeStyle='#ffd257';cx.lineWidth=2*DPR;cx.beginPath();cx.arc(X(AVX),Y(AVY),(7+pulse*4)*DPR,0,6.283);cx.stroke();tx('⚡',X(AVX),Y(AVY)+5*DPR,13*DPR,'#ffd257','center')}
+ if(SAVE.bed&&inArena()<0)tx('🛏',X(SAVE.bed.x),Y(SAVE.bed.y)+5*DPR,13*DPR,'#fff','center');
+ // heroes you have seen
+ const qh=questHero();const hs=Math.max(14*DPR,Math.min(22*DPR,s/26));
+ for(const h of M.heroes)if(h.dead<=timeNow&&SEEN[(h.y|0)*MW+(h.x|0)]){const hd=HERO[h.k];const fr=monster(hd.seed,hd.sz,hd.pal,{round:1})[0];
+  cx.fillStyle='rgba(20,10,30,.8)';cx.beginPath();cx.arc(X(h.x),Y(h.y),hs*.62,0,6.283);cx.fill();cx.strokeStyle=h===qh?'#ffd257':'#d36bff';cx.lineWidth=(h===qh?2+pulse:1.5)*DPR;cx.stroke();
+  cx.drawImage(fr,X(h.x)-hs/2,Y(h.y)-hs/2,hs,hs)}
+ // other players
+ for(const o of others.values()){const tm=o.d.tm&&o.d.tm===SAVE.team;cx.fillStyle=tm?'#5bff7a':'#fff';cx.fillRect(X(o.x)-3*DPR,Y(o.y)-3*DPR,6*DPR,6*DPR);if(tm)tx(String(o.d.n||'').slice(0,10),X(o.x),Y(o.y)-6*DPR,9*DPR,'#5bff7a','center')}
+ // you
+ if(inArena()<0){cx.strokeStyle='#ffe14a';cx.lineWidth=2*DPR;cx.beginPath();cx.arc(X(P.x),Y(P.y),(6+pulse*5)*DPR,0,6.283);cx.stroke();cx.fillStyle='#ffe14a';cx.fillRect(X(P.x)-3*DPR,Y(P.y)-3*DPR,6*DPR,6*DPR)}
+ // legend
+ const lg=[['■','#ffe14a',T('ты','ти','you')],['🛏','#fff',T('кровать','ліжко','bed')],['◉','#d36bff',T('герой','герой','hero')],['◉','#ffd257',T('цель','ціль','target')],['●','#c08cff',T('портал','портал','portal')],['□','#6eff8c',T('приват','приват','claim')],['■','#5bff7a',T('команда','команда','team')]];
+ const fl=Math.max(9*DPR,Math.min(11*DPR,s/50));cx.font='bold '+Math.round(fl)+'px '+FONT;let tw=0;for(const l of lg)tw+=cx.measureText(l[0]+' '+l[2]).width+12*DPR;
+ const ly=y+s+4*DPR;if(ly+fl+6*DPR<VH){rr(VW/2-tw/2-6*DPR,ly,tw+12*DPR,fl+8*DPR,'rgba(10,8,18,.85)',null);let lx=VW/2-tw/2;for(const l of lg){tx(l[0],lx,ly+fl+2*DPR,fl,l[1]);const w0=cx.measureText(l[0]+' ').width;tx(l[2],lx+w0,ly+fl+2*DPR,fl,'#ddd');lx+=cx.measureText(l[0]+' '+l[2]).width+12*DPR}}
+ tx('🗺 '+T('Карта','Мапа','Map')+(isTouch?'':' · M'),x+8*DPR,y+18*DPR,13*DPR,'#ffd27a');
+ btn(0,0,VW,VH,()=>{menu=null},'')}
 /* --- touch: two sticks + buttons --- */
 const TS_={mv:null,am:null};
 function isTouchUI(){return isTouch}
