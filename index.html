@@ -8144,6 +8144,7 @@ function drawWorld(){
   for(const d of L){if(d.k===0){if(d.d==='torch')lights.push({x:d.x,y:d.y-.7,r:5.5,warm:1});else if(d.d==='lamp')lights.push({x:d.x,y:d.y-1.1,r:6.5,warm:1});else if(d.d==='fire')lights.push({x:d.x,y:d.y-.5,r:7.5,warm:1});else if(d.d==='crystal'||d.d==='gem'||d.d==='obelisk')lights.push({x:d.x,y:d.y-.5,r:1.8,a:.55})}else if(d.k===1&&d.o.col!=='brown')lights.push({x:d.o.x,y:d.o.y-.3,r:1.6,a:.7});else if(d.k===6)lights.push({x:d.o.x,y:d.o.y-.8,r:2.8,a:.85})}
   if(!PHONE&&!lowFx()){let n=0;for(const s of eshots){if(++n>40)break;lights.push({x:s.x,y:s.y,r:1,a:.45})}n=0;for(const s of pshots){if(++n>20)break;lights.push({x:s.x,y:s.y,r:1.1,a:.5})}}}
   drawNight(lights)}
+ drawAmbient();
  drawHitFx();
  // shots
  for(const s of pshots)drawShot(s,true);for(const s of eshots)drawShot(s,false);
@@ -8159,6 +8160,42 @@ function drawWorld(){
  // godlands mood
  const z=M.zone[(P.y|0)*MW+(P.x|0)];if(z===5){const g=cx.createRadialGradient(VW/2,VH/2,VH*.2,VW/2,VH/2,VH*.8);g.addColorStop(0,'rgba(40,0,60,0)');g.addColorStop(1,'rgba(40,0,60,.45)');cx.fillStyle=g;cx.fillRect(0,0,VW,VH)}
  cx.restore()}
+// ambient life of each zone: gulls over the shore, butterflies by day and fireflies by night in the lowlands,
+// leaves blowing over the midlands, snow in the highlands, rising motes in the godlands
+let AMB=[],ambLT=0;
+function drawAmbient(){
+ const dt=Math.min(.1,Math.max(0,timeNow-ambLT));ambLT=timeNow;if(inArena()>=0||!M)return;
+ const N=lowFx()?14:PHONE?28:46;const x0=camX/TSD-1,y0=camY/TSD-1,x1=(camX+VW)/TSD+1,y1=(camY+VH)/TSD+1;const dk=darkness();
+ if(AMB.length>N)AMB.length=N;while(AMB.length<N)AMB.push({z:-1});
+ for(const a of AMB){
+  if(a.z<0||a.x<x0-2||a.x>x1+2||a.y<y0-2||a.y>y1+2||a.life<=0){a.x=x0+R()*(x1-x0);a.y=y0+R()*(y1-y0);a.z=M.zone[clamp(a.y|0,0,MH-1)*MW+clamp(a.x|0,0,MW-1)]|0;a.p=R()*6.283;a.v=R();a.age=0;a.life=5+R()*9;
+   if(a.z===1&&a.v<.12){a.x=R()<.5?x0-1:x1+1;a.d=a.x<x0?1:-1}continue}
+  a.age+=dt;a.life-=dt;const al=Math.min(1,a.age*1.5,a.life);if(al<=0)continue;cx.globalAlpha=al;
+  const X=sx(a.x),Y=sy(a.y);
+  if(a.z===1){ // gulls (day only, a few)
+   if(a.v>=.12||dk>.5){a.life=0;continue}a.x+=a.d*dt*2.6;a.y+=Math.sin(timeNow*.8+a.p)*dt*.3;const fl=Math.sin(timeNow*9+a.p)*KP*1.4;
+   cx.fillStyle='rgba(0,0,0,.16)';cx.fillRect(X-KP*2,Y+TSD*2.2,KP*4,KP);
+   cx.fillStyle='#f4f4f4';cx.fillRect(X-KP*3,Y-fl,KP*2,KP);cx.fillRect(X+KP,Y-fl,KP*2,KP);cx.fillRect(X-KP,Y,KP*2,KP);cx.fillStyle='#555';cx.fillRect(X+(a.d>0?KP:-KP*2),Y,KP,KP)}
+  else if(a.z===2){
+   if(dk>.35){ // fireflies
+    if(a.v>.6){a.life=Math.min(a.life,.3);continue}
+    a.x+=Math.cos(a.p+timeNow*.7)*dt*.45;a.y+=Math.sin(a.p*1.3+timeNow*.9)*dt*.35;const bl=Math.max(0,Math.sin(timeNow*2.6+a.p*5));cx.globalAlpha=al*bl*Math.min(1,dk*1.6);
+    cx.fillStyle='rgba(200,255,110,.22)';cx.beginPath();cx.arc(X,Y,KP*3.2,0,6.283);cx.fill();cx.fillStyle='#eaff9a';cx.fillRect(X-KP*.6,Y-KP*.6,KP*1.2,KP*1.2)}
+   else if(a.v<.45){ // butterflies
+    a.p+=Math.sin(timeNow*1.3+a.v*40)*dt*1.6;a.x+=Math.cos(a.p)*dt*1.1;a.y+=Math.sin(a.p)*dt*.8;const w=Math.abs(Math.sin(timeNow*15+a.v*30));const col=['#ffd84a','#ff8ad8','#8ad0ff','#ffffff'][(a.v*9|0)%4];
+    cx.fillStyle='rgba(0,0,0,.14)';cx.fillRect(X-KP,Y+TSD*.6,KP*2,KP*.7);cx.fillStyle=col;cx.fillRect(X-KP*(.4+w*1.4),Y-KP,KP*w*1.4,KP*1.8);cx.fillRect(X+KP*.4,Y-KP,KP*w*1.4,KP*1.8);cx.fillStyle='#333';cx.fillRect(X-KP*.4,Y-KP,KP*.8,KP*2)}
+   else a.life=Math.min(a.life,.5)}
+  else if(a.z===3){ // leaves / dust
+   if(a.v>=.55){a.life=Math.min(a.life,.5);continue}a.x+=dt*(1.3+Math.sin(timeNow*.7+a.p)*.6);a.y+=dt*(.25+Math.sin(timeNow*2+a.p)*.35);const r=Math.sin(timeNow*5+a.p);
+   cx.fillStyle=a.v<.2?'#c46a2a':a.v<.38?'#d9a43a':'rgba(230,210,150,.7)';cx.fillRect(X,Y,KP*(1.2+Math.abs(r)*1.2),KP*(2.2-Math.abs(r)*1.1))}
+  else if(a.z===4){ // snow
+   a.y+=dt*(1+a.v*.8);a.x+=dt*(.35+Math.sin(timeNow*.9+a.p)*.35);const s_=KP*(.8+a.v*1.1);cx.fillStyle='#fff';cx.fillRect(X,Y,s_,s_);
+   cx.globalAlpha=al*.6;cx.fillRect(sx(a.x+.9+a.v),sy(a.y-1.3),s_*.8,s_*.8)}
+  else if(a.z===5){ // godland motes
+   a.y-=dt*(.4+a.v*.4);a.x+=Math.sin(timeNow+a.p)*dt*.3;const tw=.5+.5*Math.sin(timeNow*4+a.p*3);cx.globalAlpha=al*(.4+.6*tw);
+   cx.fillStyle='rgba(214,168,255,.25)';cx.beginPath();cx.arc(X,Y,KP*2.4,0,6.283);cx.fill();cx.fillStyle=a.v<.5?'#e6ccff':'#ff9ae8';cx.fillRect(X-KP*.5,Y-KP*.5,KP,KP)}
+  else a.life=Math.min(a.life,.3)}
+ cx.globalAlpha=1}
 function drawEnemy(e){
  const fr=e.fr;const fi=e.atk>0?2:(e.mv?(Math.floor(e.t*7)%2):(Math.floor(e.t*2)%2));e.fi=fi;
  const img=(e.hit>0&&fr.white?fr.white:fr)[fi]||fr[0];const sc=sprScale(e);
