@@ -8818,7 +8818,8 @@ function capFor(n){if(!M)return null;const r=capRng(n+7919);const b=1+((r()*4)|0
   if(ok)return {n,b,x:x+.5,y:y+.5,t0:n*CAPSLOT}}
  return null}
 function capPhase(){if(!CAP)return -1;const t=(Date.now()-CAP.t0)/1000;return t<CAPFALL?0:t<CAPSLOT/1000-15?1:2}
-function capTick(dt){const n=Math.floor(Date.now()/CAPSLOT);if(!CAP||CAP.n!==n){CAP=capFor(n);if(CAP){CAP.near=0;CAP.crashed=false;CAP.spawned=false;CAP.gone=0}}
+function capTick(dt){for(const e of enemies)if(e.d.champ&&!e.ann&&dist(e.x,e.y,P.x,P.y)<12){e.ann=1;say('👑 '+T('Рядом чемпион: ','Поруч чемпіон: ','A champion nearby: ')+e.n,2.5);break}
+ const n=Math.floor(Date.now()/CAPSLOT);if(!CAP||CAP.n!==n){CAP=capFor(n);if(CAP){CAP.near=0;CAP.crashed=false;CAP.spawned=false;CAP.gone=0}}
  if(!CAP||inArena()>=0)return;const ph=capPhase();const d=dist(P.x,P.y,CAP.x,CAP.y);
  if(ph===0&&!CAP.ann){CAP.ann=1;if(SAVE.lv>=Math.max(1,(CAP.b-1)*4))say('☄ '+T('С неба падает сервер — ','З неба падає сервер — ','A server is falling from the sky — ')+TN(BIO[CAP.b].n),4)}
  if(ph>=1&&!CAP.crashed){CAP.crashed=true;if(d<40){shake(Math.max(.2,1.2-d/40),.7);snd('hero');burst(CAP.x,CAP.y,'#ffb04a',40,7);burst(CAP.x,CAP.y,'#fff',16,4)}}
