@@ -7308,7 +7308,7 @@ const DAYLEN=900; // seconds per full day, shared by everyone (clock time)
 function darkness(){if(window.__owNight!=null)return window.__owNight;const p=((Date.now()/1000)%DAYLEN)/DAYLEN;
  const s=(a,b,v)=>clamp((v-a)/(b-a),0,1);return p<.6?0:p<.68?s(.6,.68,p):p<.93?1:1-s(.93,1,p)}
 let LC=null,LX=null;
-function drawNight(lights){const dk=darkness();if(dk<.02)return;const q=lowFx()?6:4;const w=Math.ceil(VW/q),h=Math.ceil(VH/q);
+function drawNight(lights){const dk=inArena()>=0?clamp(darkness()*.55+.38,.38,.62):darkness();if(dk<.02)return;const q=lowFx()?6:4;const w=Math.ceil(VW/q),h=Math.ceil(VH/q);
  if(!LC||LC.width!==w||LC.height!==h){[LC,LX]=mkCanvas(w,h);LX.imageSmoothingEnabled=true}
  LX.globalCompositeOperation='source-over';LX.fillStyle='rgb(6,10,34)';LX.fillRect(0,0,w,h);LX.globalCompositeOperation='destination-out';
  for(const l of lights){const X=sx(l.x)/q,Y=sy(l.y)/q,r=l.r*TSD/q;if(X<-r||Y<-r||X>w+r||Y>h+r)continue;const g=LX.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,'rgba(0,0,0,'+(l.a||1)+')');g.addColorStop(.55,'rgba(0,0,0,'+((l.a||1)*.7)+')');g.addColorStop(1,'rgba(0,0,0,0)');LX.fillStyle=g;LX.fillRect(X-r,Y-r,r*2,r*2)}
@@ -8155,7 +8155,7 @@ function drawWorld(){
   else if(d.k===3)drawPerson(d.o.x,d.o.y,d.o.d.ar,d.o.d.wt,d.o.d.wl,d.o.d.a,d.o.walk,d.o.d.n,d.o.d.lv,d.o.d.hp/(d.o.d.m||1),d.id,d.o.d.fr,d.o.d.pv,d.o.d.tm,d.o.sw);
   else drawPerson(P.x,P.y,SAVE.eq.ar?ARK[SAVE.eq.ar.t]:'none',SAVE.eq.w?SAVE.eq.w.wt:'sword',SAVE.eq.w?SAVE.eq.w.t:0,P.aim,P.walk,null,SAVE.lv,P.hp/stat('hp'),null,'',pvp,SAVE.team,P.swing)}
  drawDfx();
- {const lights=[];if(darkness()>.02){if(!P.dead)lights.push({x:P.x,y:P.y-.4,r:4.4});for(const o of others.values())lights.push({x:o.x,y:o.y-.4,r:3});
+ {const lights=[];if(darkness()>.02||inArena()>=0){if(!P.dead)lights.push({x:P.x,y:P.y-.4,r:4.4});for(const o of others.values())lights.push({x:o.x,y:o.y-.4,r:3});
   for(const d of L){if(d.k===7){lights.push({x:CAP.x,y:CAP.y-.5,r:4,warm:1});continue}if(d.k===0){if(d.d==='torch')lights.push({x:d.x,y:d.y-.7,r:5.5,warm:1});else if(d.d==='lamp')lights.push({x:d.x,y:d.y-1.1,r:6.5,warm:1});else if(d.d==='fire')lights.push({x:d.x,y:d.y-.5,r:7.5,warm:1});else if(d.d==='crystal'||d.d==='gem'||d.d==='obelisk')lights.push({x:d.x,y:d.y-.5,r:1.8,a:.55});else if(d.d[0]==='t'&&d.d[1]==='r'&&d.d[2]==='o')lights.push({x:d.x,y:d.y-.9,r:2.2,a:.5,warm:1})}else if(d.k===1&&d.o.col!=='brown')lights.push({x:d.o.x,y:d.o.y-.3,r:1.6,a:.7});else if(d.k===6)lights.push({x:d.o.x,y:d.o.y-.8,r:2.8,a:.85})}
   if(!PHONE&&!lowFx()){let n=0;for(const s of eshots){if(++n>40)break;lights.push({x:s.x,y:s.y,r:1,a:.45})}n=0;for(const s of pshots){if(++n>20)break;lights.push({x:s.x,y:s.y,r:1.1,a:.5})}}}
   drawNight(lights)}
