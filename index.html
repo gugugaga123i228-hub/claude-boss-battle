@@ -8561,10 +8561,10 @@ function drawMenus(){
   tx(T('В команде: общий приват, нельзя бить своих, свои видны на карте зелёным','У команді: спільний приват, не можна бити своїх, свої видно на мапі зеленим','Team: shared claims, no friendly fire, teammates in green on the map'),x+14*DPR,y+hh-14*DPR,10*DPR,'#b9b9c8')}
  if(menu==='map'){drawBigMap();return}}
 // zone label spots: walk from the centre straight down, label the middle of each band
-let ZLAB=null;function zoneLabels(){if(ZLAB)return ZLAB;ZLAB=[];const cx0=MW>>1;let cur=-1,y0=0;
- for(let y=MH>>1;y<MH;y++){const z=M.zone[y*MW+cx0];if(z!==cur){if(cur>0)ZLAB.push([cur,cx0,(y0+y)/2]);cur=z;y0=y}}
+let ZLAB=null;function zoneLabels(){if(ZLAB)return ZLAB;ZLAB=[];const c=MW/2,an=1.05,ca=Math.cos(an),sa=Math.sin(an);let cur=-1,t0=0;
+ for(let t=0;t<MW/2;t++){const x=Math.round(c+ca*t),y=Math.round(c+sa*t);if(x<0||y<0||x>=MW||y>=MH)break;const z=M.zone[y*MW+x];if(z!==cur){if(cur>0)ZLAB.push([cur,c+ca*(t0+t)/2,c+sa*(t0+t)/2]);cur=z;t0=t}}
  // the godlands sit in the middle — put that label on the centre
- for(const l of ZLAB)if(l[0]===5)l[2]=MH/2;if(!ZLAB.some(l=>l[0]===5))ZLAB.push([5,cx0,MH/2]);return ZLAB}
+ for(const l of ZLAB)if(l[0]===5){l[1]=c;l[2]=c}if(!ZLAB.some(l=>l[0]===5))ZLAB.push([5,c,c]);return ZLAB}
 function drawBigMap(){
  const s=Math.min(VW*.96,VH*.86);const x=(VW-s)/2,y=Math.max(6*DPR,(VH-s)/2-10*DPR);const pulse=.5+.5*Math.sin(timeNow*5);
  rr(x-4,y-4,s+8,s+8,'#000','#f26b3a',3*DPR);cx.drawImage(miniImg(M),x,y,s,s);cx.globalAlpha=.9;cx.drawImage(fogC,x,y,s,s);cx.globalAlpha=1;
